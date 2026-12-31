@@ -55,7 +55,7 @@ jobs:
 
       - name: Verify release signing
         env:
-          RELEASE_CERT_SHA256: 6ba0ccec8e3289ba98d45fa0a1d37cca67ad282a9e71a7b6721106683926f279
+          RELEASE_CERT_SHA256: 8ce4a0f7c58efbb0270c8ac1ec29cec3fa2790e166b9d309700fe24d1fcbf4a7
         run: |
           APK=build/app/outputs/flutter-apk/app-release.apk
           if [ -z "$KEYSTORE_BASE64" ]; then
