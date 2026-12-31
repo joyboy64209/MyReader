@@ -42,16 +42,37 @@ jobs:
       - name: Configure release keystore
         if: env.KEYSTORE_BASE64 != ''
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
           {
             echo "storePassword=$KEYSTORE_PASSWORD"
             echo "keyPassword=$KEY_PASSWORD"
             echo "keyAlias=${KEY_ALIAS:-upload}"
-            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storeFile=$RUNNER_TEMP/release.p12"
           } > android/key.properties
 
       - name: Build release APK
         run: flutter build apk --release
+
+      - name: Verify release signing
+        env:
+          RELEASE_CERT_SHA256: 6ba0ccec8e3289ba98d45fa0a1d37cca67ad282a9e71a7b6721106683926f279
+        run: |
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+              echo "::error::Release signing secrets are missing; refusing to publish a debug-signed APK."
+              exit 1
+            fi
+            echo "Release signing secrets are not set; this build uses the debug key."
+            exit 0
+          fi
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          DIGEST=$("$APKSIGNER" verify --print-certs "$APK" | grep -m1 'certificate SHA-256 digest:' | sed 's/.*digest: //')
+          echo "APK signer certificate SHA-256: $DIGEST"
+          if [ "$DIGEST" != "$RELEASE_CERT_SHA256" ]; then
+            echo "::error::The APK is not signed with the MyReader release key."
+            exit 1
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

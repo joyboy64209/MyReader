@@ -50,3 +50,6 @@ app.*.map.json
 # Local tool folders
 .freebuff/
 .cloud-attachments/
+
+# Release signing keystore (do not commit)
+.signing/
