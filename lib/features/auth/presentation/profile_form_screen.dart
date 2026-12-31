@@ -1,0 +1,229 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import 'package:myreader/features/auth/data/profile_photo_picker.dart';
+import 'package:myreader/features/auth/domain/user_profile.dart';
+import 'package:myreader/features/auth/presentation/auth_controller.dart';
+import 'package:myreader/features/auth/presentation/widgets/profile_avatar.dart';
+
+/// Creates a new profile or edits the current one, with an optional picture.
+class ProfileFormScreen extends ConsumerStatefulWidget {
+  const ProfileFormScreen({required this.editing, super.key});
+
+  final bool editing;
+
+  @override
+  ConsumerState<ProfileFormScreen> createState() => _ProfileFormScreenState();
+}
+
+class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
+  late final TextEditingController _username;
+  late final TextEditingController _email;
+  String? _photoPath;
+  bool _remember = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final UserProfile? profile = ref.read(authProvider).profile;
+    _username = TextEditingController(text: widget.editing ? profile?.username ?? '' : '');
+    _email = TextEditingController(text: widget.editing ? profile?.email ?? '' : '');
+    _photoPath = widget.editing ? profile?.photoPath : null;
+    _remember = widget.editing ? ref.read(authProvider).rememberDevice : true;
+  }
+
+  @override
+  void dispose() {
+    _username.dispose();
+    _email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickPhoto() async {
+    final String? path = await ref.read(profilePhotoPickerProvider).pick();
+    if (path != null && mounted) setState(() => _photoPath = path);
+  }
+
+  Future<void> _submit() async {
+    if (!widget.editing) {
+      final String? error = ref.read(authProvider.notifier).startSignUp(
+        username: _username.text,
+        email: _email.text,
+        photoPath: _photoPath,
+        remember: _remember,
+      );
+      if (error != null) {
+        setState(() => _error = error);
+        return;
+      }
+      context.go('/login/otp');
+      return;
+    }
+    await _saveEdit();
+  }
+
+  Future<void> _saveEdit() async {
+    final String? error = validateUsername(_username.text) ?? validateEmail(_email.text);
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    final UserProfile? profile = ref.read(authProvider).profile;
+    if (profile == null) return;
+    final UserProfile updated = UserProfile(
+      username: _username.text.trim(),
+      email: _email.text.trim(),
+      photoPath: _photoPath,
+    );
+    await ref.read(authProvider.notifier).updateProfile(updated);
+    if (mounted) context.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.editing ? 'Edit profile' : 'Create profile')),
+      body: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          _ProfilePhotoEditor(photoPath: _photoPath, onPick: _pickPhoto, onRemove: () => setState(() => _photoPath = null)),
+          const SizedBox(height: 20),
+          _ProfileFields(
+            username: _username,
+            email: _email,
+            remember: _remember,
+            showRemember: !widget.editing,
+            editing: widget.editing,
+            error: _error,
+            onRemember: (bool value) => setState(() => _remember = value),
+            onSubmit: _submit,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfilePhotoEditor extends StatelessWidget {
+  const _ProfilePhotoEditor({required this.photoPath, required this.onPick, required this.onRemove});
+
+  final String? photoPath;
+  final VoidCallback onPick;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        ProfileAvatar(photoPath: photoPath, radius: 52),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            TextButton.icon(
+              key: const Key('profile_pick_photo'),
+              onPressed: onPick,
+              icon: const Icon(Icons.photo_library_outlined),
+              label: Text(photoPath == null ? 'Add picture' : 'Change picture'),
+            ),
+            if (photoPath != null) TextButton(onPressed: onRemove, child: const Text('Remove')),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ProfileFields extends StatelessWidget {
+  const _ProfileFields({
+    required this.username,
+    required this.email,
+    required this.remember,
+    required this.showRemember,
+    required this.editing,
+    required this.error,
+    required this.onRemember,
+    required this.onSubmit,
+  });
+
+  final TextEditingController username;
+  final TextEditingController email;
+  final bool remember;
+  final bool showRemember;
+  final bool editing;
+  final String? error;
+  final ValueChanged<bool> onRemember;
+  final VoidCallback onSubmit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _CredentialsFields(username: username, email: email, onSubmit: onSubmit),
+        if (showRemember) ...<Widget>[
+          const SizedBox(height: 8),
+          _ProfileRememberTile(remember: remember, onChanged: onRemember),
+        ],
+        if (error != null) ...<Widget>[
+          const SizedBox(height: 8),
+          Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        ],
+        const SizedBox(height: 16),
+        FilledButton(key: const Key('profile_submit'), onPressed: onSubmit, child: Text(editing ? 'Save' : 'Continue')),
+      ],
+    );
+  }
+}
+
+class _CredentialsFields extends StatelessWidget {
+  const _CredentialsFields({required this.username, required this.email, required this.onSubmit});
+
+  final TextEditingController username;
+  final TextEditingController email;
+  final VoidCallback onSubmit;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        TextField(
+          key: const Key('profile_username'),
+          controller: username,
+          textInputAction: TextInputAction.next,
+          decoration: const InputDecoration(labelText: 'Username', prefixIcon: Icon(Icons.person_outline_rounded)),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          key: const Key('profile_email'),
+          controller: email,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => onSubmit(),
+          decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline_rounded)),
+        ),
+      ],
+    );
+  }
+}
+
+class _ProfileRememberTile extends StatelessWidget {
+  const _ProfileRememberTile({required this.remember, required this.onChanged});
+
+  final bool remember;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return CheckboxListTile(
+      key: const Key('profile_remember_device'),
+      contentPadding: EdgeInsets.zero,
+      controlAffinity: ListTileControlAffinity.leading,
+      value: remember,
+      onChanged: (bool? value) => onChanged(value ?? false),
+      title: const Text('Remember this device'),
+    );
+  }
+}

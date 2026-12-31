@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import 'package:myreader/features/auth/domain/user_profile.dart';
+import 'package:myreader/features/auth/presentation/auth_controller.dart';
+import 'package:myreader/features/auth/presentation/widgets/profile_avatar.dart';
 import 'package:myreader/features/library/domain/reading_mode.dart';
 import 'package:myreader/features/library/presentation/library_providers.dart';
 import 'package:myreader/features/settings/presentation/settings_providers.dart';
@@ -19,8 +23,9 @@ class SettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
-          const _SectionLabel('Appearance'),
-          _ThemePicker(mode: settings.themeMode, onChanged: notifier.setThemeMode),
+          const _SectionLabel('Profile'),
+          const _ProfileTile(),
+          _AppearanceSection(mode: settings.themeMode, onChanged: notifier.setThemeMode),
           const _SectionLabel('Reading'),
           _ComicModePicker(mode: settings.comicReadingMode, onChanged: notifier.setComicReadingMode),
           SwitchListTile(
@@ -54,8 +59,8 @@ class _LibraryTiles extends StatelessWidget {
           leading: Icon(Icons.lock_outline_rounded),
           title: Text('Local and private'),
           subtitle: Text(
-            'Books, covers and reading progress stay in MyReader\'s own folder on this device. '
-            'There is no account, no analytics and nothing is uploaded.',
+            'Books, covers, reading progress and your profile stay in MyReader\'s own folder on this device. '
+            'There is no online account, no analytics and nothing is uploaded.',
           ),
         ),
         ListTile(
@@ -64,6 +69,41 @@ class _LibraryTiles extends StatelessWidget {
           subtitle: Text(bookCount == 1 ? '1 book' : '$bookCount books'),
         ),
       ],
+    );
+  }
+}
+
+class _AppearanceSection extends StatelessWidget {
+  const _AppearanceSection({required this.mode, required this.onChanged});
+
+  final ThemeMode mode;
+  final ValueChanged<ThemeMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const _SectionLabel('Appearance'),
+        _ThemePicker(mode: mode, onChanged: onChanged),
+      ],
+    );
+  }
+}
+
+class _ProfileTile extends ConsumerWidget {
+  const _ProfileTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final UserProfile? profile = ref.watch(authProvider).profile;
+    if (profile == null) return const SizedBox.shrink();
+    return ListTile(
+      key: const Key('settings_profile'),
+      leading: ProfileAvatar(photoPath: profile.photoPath, radius: 22),
+      title: Text(profile.username),
+      subtitle: Text(profile.email),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () => context.push('/profile'),
     );
   }
 }

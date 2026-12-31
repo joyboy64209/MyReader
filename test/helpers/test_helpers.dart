@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:myreader/core/preferences/preferences_store.dart';
+import 'package:myreader/features/auth/data/auth_repository.dart';
+import 'package:myreader/features/auth/domain/user_profile.dart';
 import 'package:myreader/features/library/data/book_importer.dart';
 import 'package:myreader/features/library/data/import/picked_book_file.dart';
 import 'package:myreader/features/library/data/in_memory_library_repository.dart';
@@ -39,6 +43,14 @@ class FakePreferencesStore implements PreferencesStore {
     _values[key] = value;
     return true;
   }
+}
+
+/// Preferences with a remembered local profile, as after a normal sign-in.
+FakePreferencesStore rememberedPrefs() {
+  return FakePreferencesStore(<String, Object>{
+    authProfileKey: jsonEncode(const UserProfile(username: 'reader', email: 'reader@example.com').toJson()),
+    authRememberedKey: true,
+  });
 }
 
 /// Import source that returns the given files without opening a picker.
