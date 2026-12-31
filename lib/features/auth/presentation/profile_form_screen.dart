@@ -22,6 +22,7 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
   late final TextEditingController _email;
   String? _photoPath;
   bool _remember = true;
+  bool _busy = false;
   String? _error;
 
   @override
@@ -47,21 +48,28 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
   }
 
   Future<void> _submit() async {
-    if (!widget.editing) {
-      final String? error = ref.read(authProvider.notifier).startSignUp(
-        username: _username.text,
-        email: _email.text,
-        photoPath: _photoPath,
-        remember: _remember,
-      );
-      if (error != null) {
-        setState(() => _error = error);
-        return;
-      }
-      context.go('/login/otp');
+    if (_busy) return;
+    if (widget.editing) {
+      await _saveEdit();
       return;
     }
-    await _saveEdit();
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final String? error = await ref.read(authProvider.notifier).startSignUp(
+      username: _username.text,
+      email: _email.text,
+      photoPath: _photoPath,
+      remember: _remember,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    context.go('/login/otp');
   }
 
   Future<void> _saveEdit() async {
@@ -94,6 +102,7 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
             username: _username,
             email: _email,
             remember: _remember,
+            busy: _busy,
             showRemember: !widget.editing,
             editing: widget.editing,
             error: _error,
@@ -141,6 +150,7 @@ class _ProfileFields extends StatelessWidget {
     required this.username,
     required this.email,
     required this.remember,
+    required this.busy,
     required this.showRemember,
     required this.editing,
     required this.error,
@@ -151,6 +161,7 @@ class _ProfileFields extends StatelessWidget {
   final TextEditingController username;
   final TextEditingController email;
   final bool remember;
+  final bool busy;
   final bool showRemember;
   final bool editing;
   final String? error;
@@ -172,9 +183,22 @@ class _ProfileFields extends StatelessWidget {
           Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
         ],
         const SizedBox(height: 16),
-        FilledButton(key: const Key('profile_submit'), onPressed: onSubmit, child: Text(editing ? 'Save' : 'Continue')),
+        FilledButton(
+          key: const Key('profile_submit'),
+          onPressed: busy ? null : onSubmit,
+          child: busy ? const _ButtonSpinner() : Text(editing ? 'Save' : 'Continue'),
+        ),
       ],
     );
+  }
+}
+
+class _ButtonSpinner extends StatelessWidget {
+  const _ButtonSpinner();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2));
   }
 }
 

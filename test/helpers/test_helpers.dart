@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:myreader/core/preferences/preferences_store.dart';
 import 'package:myreader/features/auth/data/auth_repository.dart';
+import 'package:myreader/features/auth/data/email_otp_service.dart';
 import 'package:myreader/features/auth/domain/user_profile.dart';
 import 'package:myreader/features/library/data/book_importer.dart';
 import 'package:myreader/features/library/data/import/picked_book_file.dart';
@@ -51,6 +52,19 @@ FakePreferencesStore rememberedPrefs() {
     authProfileKey: jsonEncode(const UserProfile(username: 'reader', email: 'reader@example.com').toJson()),
     authRememberedKey: true,
   });
+}
+
+/// Email sender that records codes instead of calling EmailJS.
+class FakeEmailOtpService implements EmailOtpService {
+  final List<({String email, String code})> sent = <({String email, String code})>[];
+  String? error;
+
+  @override
+  Future<String?> sendCode({required String email, required String code, required int minutes}) async {
+    if (error != null) return error;
+    sent.add((email: email, code: code));
+    return null;
+  }
 }
 
 /// Import source that returns the given files without opening a picker.

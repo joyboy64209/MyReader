@@ -1,7 +1,7 @@
 # MyReader
 
 A local-first Android app for reading ebooks, manga and comics.
-You pick files or folders from your device. MyReader keeps its own copy, cover and reading progress on the device. Your profile is stored on the device too. Books and profile data are not uploaded. There is no analytics.
+You pick files or folders from your device. MyReader keeps its own copy, cover and reading progress on the device. Your profile is stored on the device too. Books and profile data are not uploaded. Login codes are emailed through EmailJS. There is no analytics.
 
 ## Features
 
@@ -11,7 +11,7 @@ You pick files or folders from your device. MyReader keeps its own copy, cover a
 - **Import:** add single files or a whole folder. Files are copied into the app folder. Duplicates are skipped. Names like `Solo_Leveling_Vol_3_(2019).cbz` are cleaned to a title, year and volume.
 - **Edit:** change title, author, series, year, volume, category and reading direction. Edit the description and genres where the format has them.
 - **Read:** ebooks with chapters and text settings. Comics and manga in right-to-left, left-to-right or vertical scroll mode. PDF with pinch zoom. Progress (page, scroll and finished state) is saved per book.
-- **Login:** email or username sign-in with a 6-digit code. "Remember this device" skips the code on the next launch. New users create a local profile with a username, email and optional picture from the gallery. The profile can be edited or removed from Settings.
+- **Login:** email or username sign-in with a 6-digit code sent to the profile email. "Remember this device" skips the code on the next launch. New users create a local profile with a username, email and optional picture from the gallery. The profile can be edited or removed from Settings. On a new device, create the profile with the same username and email before you sign in with that username.
 - **Updates:** when the app opens, it reads the latest GitHub release of this repository. If the release is newer than the installed version, a dialog offers **Update now**, which opens the APK download directly. No release link is needed.
 - **Themes:** system, light and dark.
 
@@ -31,7 +31,7 @@ You pick files or folders from your device. MyReader keeps its own copy, cover a
 - Flutter 3.47.x with Dart 3.13.5 or newer (`pubspec.yaml` requires `sdk: ^3.13.5`).
 - For an Android build: JDK 17 or newer and an Android SDK with a platform and build-tools installed.
   The app uses `compileSdk`, `targetSdk` and `minSdk` from the Flutter SDK defaults, Java 17 bytecode, Gradle 9.3.1 and Android Gradle Plugin 9.1.0.
-- No API keys, accounts or other secrets are needed.
+- Login codes use EmailJS public IDs (Service ID, Template ID and public key). They are in `lib/features/auth/data/email_otp_config.dart`. No secret key is stored in the app or in the repository.
 
 ## Setup
 
@@ -44,6 +44,15 @@ The `freezed` model files (`*.freezed.dart`) are checked in. If you change a mod
 ```bash
 dart run build_runner build --delete-conflicting-outputs
 ```
+
+### Email login codes (EmailJS)
+
+1. Create a free account at <https://www.emailjs.com> and connect an email service (for example Gmail). Copy the **Service ID**.
+2. Create an email template. Set **To Email** to `{{to_email}}` and the subject, for example, to `MyReader code: {{passcode}}`. Put `{{passcode}}` in the body, and `{{minutes}}` if you want the lifetime in the text. Copy the **Template ID**.
+3. Copy the **Public key** from the account page.
+4. Put the three IDs in `emailJsConfig` in `lib/features/auth/data/email_otp_config.dart`.
+
+The free EmailJS plan allows 200 emails per month. If EmailJS is unreachable, the sign-in screen shows an error and you can try again.
 
 ## Run
 
@@ -72,7 +81,7 @@ flutter test
 ```
 
 `flutter test` runs the unit and widget tests and the architecture check.
-The widget tests use an in-memory library and fake providers. They do not need a device, emulator or network.
+The widget tests use an in-memory library and fake providers. They do not need a device, emulator, EmailJS or network.
 
 ## Architecture and the rule of 30
 
@@ -87,9 +96,10 @@ The widget tests use an in-memory library and fake providers. They do not need a
 
 MyReader has no analytics, crash reporting or ads. Books, covers, reading progress, settings and the local profile stay in the app's private folder on the device. Removing a book from the shelf deletes MyReader's copy, cover and progress. It does not touch the original file you picked.
 
-The only network request is the update check: a read-only call to `https://api.github.com/repos/joyboy64209/MyReader/releases/latest` when the app opens. If the phone is offline, the check is skipped quietly. The **Update now** button opens the APK download URL in the browser.
+The network requests are:
 
-**About the login code:** the app has no mail server, so in this build the 6-digit verification code is generated on the device and shown on the verification screen. Any username or email can be typed in to create a profile, because there is no server to check it. To send real email codes, connect an email backend and replace the code display in `otp_screen.dart`. The profile and picture are local only.
+- **Update check:** a read-only call to `https://api.github.com/repos/joyboy64209/MyReader/releases/latest` when the app opens. If the phone is offline, the check is skipped quietly. The **Update now** button opens the APK download URL in the browser.
+- **Login code:** when you sign in or create a profile, the app calls `https://api.emailjs.com/api/v1.0/email/send` and asks EmailJS to send a 6-digit code to the profile email. EmailJS receives the email address, the code, the app name and the code lifetime. The code is created and checked on the device; there is no MyReader account server. The profile and picture stay local only.
 
 ## Manual setup tasks
 
@@ -98,6 +108,6 @@ Steps done on the machine by hand, not in code:
 1. **Android toolchain (for `flutter build apk` and `flutter run`):** install the Android SDK (Android Studio or the command-line tools) with a platform and build-tools, then run `flutter doctor --android-licenses` and accept the licenses. Set `ANDROID_HOME` (or `ANDROID_SDK_ROOT`) to the SDK path.
 2. **JDK:** install JDK 17 or newer (the JDK bundled with Android Studio works) and make `java` available on `PATH`. Check with `flutter doctor`.
 3. **Device or emulator:** for a real phone, turn on developer options and USB debugging and accept the computer's RSA key on the phone. For an emulator, create a virtual device in Android Studio's Device Manager.
-4. **Releases and updates:** set `version:` in `pubspec.yaml` to the new version (for example `1.1.1+3`), then push the matching tag (for example `v1.1.1`) to trigger the workflow. The workflow builds the APK and publishes a GitHub release with `app-release.apk` attached. Any installed MyReader with a lower version shows the update prompt the next time it opens. The app compares its `pubspec.yaml` version with the latest release tag, so keep them equal for each release.
-5. **Release signing (optional):** `android/app/build.gradle.kts` still signs release builds with the debug key (marked `TODO`). For a real release, create a keystore with `keytool`, add a `key.properties` file and a signing config, and do not commit the keystore or its passwords. The `applicationId` is still the placeholder `com.myreader.myreader`; change it before publishing.
+4. **Releases and updates:** set `version:` in `pubspec.yaml` to the new version (for example `1.2.0+3`), then push the matching tag (for example `v1.2.0`) to trigger the workflow. The workflow builds the APK and publishes a GitHub release with `app-release.apk` attached. Any installed MyReader with a lower version shows the update prompt the next time it opens. The app compares its `pubspec.yaml` version with the latest release tag, so keep them equal for each release.
+5. **Release signing:** the release key is the PKCS12 keystore `.signing/myreader-release.p12` with its passwords in `.signing/credentials.txt`. The `.signing/` folder is git-ignored; back it up and keep it private. If the key is lost, installed apps cannot be updated. CI reads it from the GitHub Actions secrets `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_PASSWORD` and `KEY_ALIAS`. The workflow verifies the signer certificate against the release certificate fingerprint and refuses to publish a tag build without the release key. APKs from v1.1.0 and older were signed with the debug key, so uninstall the old app once before you install v1.2.0; releases from v1.2.0 install over each other. The `applicationId` is still the placeholder `com.myreader.myreader`; change it before publishing.
 6. **Icon and app name:** the launcher icon comes from `assets/icon/app_icon.png`. If you change it, regenerate the Android launcher icons (for example with `flutter_launcher_icons`, which is not added to the project yet).

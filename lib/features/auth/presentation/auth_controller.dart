@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:myreader/features/auth/data/auth_repository.dart';
+import 'package:myreader/features/auth/data/email_otp_service.dart';
 import 'package:myreader/features/auth/domain/user_profile.dart';
 
 /// Where the user is in the login flow.
@@ -21,7 +22,6 @@ class AuthState {
     this.pendingPhotoPath,
     this.creatingProfile = false,
     this.rememberDevice = false,
-    this.verificationCode,
   });
 
   final AuthStatus status;
@@ -31,7 +31,6 @@ class AuthState {
   final String? pendingPhotoPath;
   final bool creatingProfile;
   final bool rememberDevice;
-  final String? verificationCode;
 }
 
 class AuthNotifier extends Notifier<AuthState> {
@@ -50,11 +49,13 @@ class AuthNotifier extends Notifier<AuthState> {
     );
   }
 
-  /// Starts sign-in with an email or username. Returns an error text or null.
-  String? startSignIn({required String identifier, required bool remember}) {
+  /// Emails a code to the profile's address and moves to the code screen.
+  Future<String?> startSignIn({required String identifier, required bool remember}) async {
     final UserProfile? profile = state.profile;
     if (profile == null) return 'No profile on this device yet. Create one first.';
     if (!profile.matches(identifier)) return 'That email or username does not match this profile.';
+    final String? error = await _sendCode(profile.email);
+    if (error != null) return error;
     state = AuthState(
       status: AuthStatus.codeSent,
       profile: profile,
@@ -62,45 +63,38 @@ class AuthNotifier extends Notifier<AuthState> {
       pendingEmail: profile.email,
       pendingPhotoPath: profile.photoPath,
       rememberDevice: remember,
-      verificationCode: _newCode(),
     );
     return null;
   }
 
-  /// Starts creating a profile. Returns an error text or null.
-  String? startSignUp({
+  /// Emails a code to the new profile's address and moves to the code screen.
+  Future<String?> startSignUp({
     required String username,
     required String email,
     required String? photoPath,
     required bool remember,
-  }) {
+  }) async {
     final String? error = validateUsername(username) ?? validateEmail(email);
     if (error != null) return error;
+    final String trimmedEmail = email.trim();
+    final String? sendError = await _sendCode(trimmedEmail);
+    if (sendError != null) return sendError;
     state = AuthState(
       status: AuthStatus.codeSent,
       profile: state.profile,
       pendingUsername: username.trim(),
-      pendingEmail: email.trim(),
+      pendingEmail: trimmedEmail,
       pendingPhotoPath: photoPath,
       creatingProfile: true,
       rememberDevice: remember,
-      verificationCode: _newCode(),
     );
     return null;
   }
 
-  void resendCode() {
-    if (state.status != AuthStatus.codeSent) return;
-    state = AuthState(
-      status: state.status,
-      profile: state.profile,
-      pendingUsername: state.pendingUsername,
-      pendingEmail: state.pendingEmail,
-      pendingPhotoPath: state.pendingPhotoPath,
-      creatingProfile: state.creatingProfile,
-      rememberDevice: state.rememberDevice,
-      verificationCode: _newCode(),
-    );
+  /// Emails a fresh code to the pending address.
+  Future<String?> resendCode() async {
+    if (state.status != AuthStatus.codeSent) return 'Request a new code first.';
+    return _sendCode(state.pendingEmail ?? '');
   }
 
   /// Checks the entered code. On success the user is signed in.
@@ -127,7 +121,22 @@ class AuthNotifier extends Notifier<AuthState> {
 
   Future<void> signOut() async {
     await ref.read(authRepositoryProvider).setRemembered(false);
+    _code = null;
+    _expiresAt = null;
     state = AuthState(profile: state.profile);
+  }
+
+  Future<String?> _sendCode(String email) async {
+    final String code = _newCode();
+    final String? error = await ref.read(emailOtpServiceProvider).sendCode(
+      email: email,
+      code: code,
+      minutes: otpLifetime.inMinutes,
+    );
+    if (error != null) return error;
+    _code = code;
+    _expiresAt = DateTime.now().add(otpLifetime);
+    return null;
   }
 
   UserProfile _pendingProfile() {
@@ -140,9 +149,7 @@ class AuthNotifier extends Notifier<AuthState> {
 
   String _newCode() {
     final Random random = Random.secure();
-    _code = (100000 + random.nextInt(900000)).toString();
-    _expiresAt = DateTime.now().add(otpLifetime);
-    return _code!;
+    return (100000 + random.nextInt(900000)).toString();
   }
 }
 

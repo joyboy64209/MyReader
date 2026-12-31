@@ -60,7 +60,7 @@ class _LibraryTiles extends StatelessWidget {
           title: Text('Local and private'),
           subtitle: Text(
             'Books, covers, reading progress and your profile stay in MyReader\'s own folder on this device. '
-            'There is no online account, no analytics and nothing is uploaded.',
+            'Login codes are emailed through EmailJS. There is no online account, no analytics and no other uploads.',
           ),
         ),
         ListTile(
