@@ -15,7 +15,7 @@ class EmailJsConfig {
 }
 
 const EmailJsConfig emailJsConfig = EmailJsConfig(
-  serviceId: '',
-  templateId: '',
-  publicKey: '',
+  serviceId: 'service_ff2adhk',
+  templateId: 'template_d4htxnq',
+  publicKey: '-FoMcXO5quwygPfv6',
 );
