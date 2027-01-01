@@ -46,6 +46,7 @@ class BookMetadataReader {
       case BookFormat.zip:
       case BookFormat.sevenZ:
         return _readComic(path);
+      case BookFormat.txt:
       case BookFormat.djvu:
       case BookFormat.unknown:
         return Future<BookMetadata?>.value();

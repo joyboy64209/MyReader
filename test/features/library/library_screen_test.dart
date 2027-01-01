@@ -7,6 +7,7 @@ import 'package:myreader/features/library/domain/book_category.dart';
 import 'package:myreader/features/library/domain/book_format.dart';
 import 'package:myreader/features/library/domain/book_item.dart';
 import 'package:myreader/features/library/domain/library_arrangement.dart';
+import 'package:myreader/features/library/domain/reading_progress.dart';
 import 'package:myreader/features/library/presentation/library_filter_providers.dart';
 import 'package:myreader/features/library/presentation/library_providers.dart';
 import 'package:myreader/features/settings/presentation/settings_providers.dart';
@@ -20,6 +21,7 @@ void main() {
   _sortTest();
   _themeTest();
   _longPressTest();
+  _finishedCountTest();
 }
 
 Finder _bookCard(String id) => find.byKey(ValueKey<String>('book_$id'));
@@ -118,6 +120,23 @@ void _themeTest() {
 
     expect(container.read(settingsProvider).themeMode, ThemeMode.dark);
     expect(preferences.raw('settings_theme_mode'), 'dark');
+  });
+}
+
+void _finishedCountTest() {
+  testWidgets('shelf shows the count of finished books', (WidgetTester tester) async {
+    final ReadingProgress done = ReadingProgress(page: 1, total: 1, lastReadAt: DateTime(2025), finished: true);
+    await pumpLibraryScreen(
+      tester,
+      items: <BookItem>[
+        makeBook(title: 'Dune', progress: done),
+        makeBook(title: 'Emma', progress: done),
+        makeBook(title: 'Ulysses'),
+      ],
+    );
+
+    expect(find.text('2 of 3 finished'), findsOneWidget);
+    expect(find.byKey(const Key('finished_count')), findsOneWidget);
   });
 }
 

@@ -10,7 +10,11 @@ You pick files or folders from your device. MyReader keeps its own copy, cover a
 - **Organize:** search, filter by category, and sort by title, author, series/year/volume, author/series, author/year, year or last read. Sort direction can be flipped. Grouped views show a section header.
 - **Import:** add single files or a whole folder. Files are copied into the app folder. Duplicates are skipped. Names like `Solo_Leveling_Vol_3_(2019).cbz` are cleaned to a title, year and volume.
 - **Edit:** change title, author, series, year, volume, category and reading direction. Edit the description and genres where the format has them.
-- **Read:** ebooks with chapters and text settings. Comics and manga in right-to-left, left-to-right or vertical scroll mode. PDF with pinch zoom. Progress (page, scroll and finished state) is saved per book.
+- **Read:** ebooks (EPUB, TXT, FB2, MOBI, AZW3) in paged or continuous scroll mode, with font, line height, font family and reading color controls. Switch reading mode without losing your place. Full-text search jumps to a match. Text-to-speech reads the current chapter aloud through Android's speech service. Comics and manga in right-to-left, left-to-right or vertical scroll mode. PDF (experimental) with pinch zoom. Progress (page, scroll and finished state) is saved per book.
+- **Notes and lookup:** add bookmarks, highlights and notes. Saving a note from selected text keeps the excerpt and its position. Selected text can open a dictionary (Wiktionary), Wikipedia, or DeepL translation when you configure the optional proxy.
+- **Parallel reading:** open two books at once. Wide screens show a split view; phones show one book at a time with a switch that keeps both positions.
+- **Open with:** Android file managers can open supported books directly in MyReader.
+- **Sync (optional):** sync library, book files, covers, progress, notes and bookmarks between Android devices through your own WebDAV folder.
 - **Login:** email or username sign-in with a 6-digit code sent to the profile email. "Remember this device" skips the code on the next launch. New users create a local profile with a username, email and optional picture from the gallery. The profile can be edited or removed from Settings. On a new device, create the profile with the same username and email before you sign in with that username.
 - **Updates:** when the app opens, it reads the latest GitHub release of this repository. If the release is newer than the installed version, a dialog offers **Update now**, which opens the APK download directly. No release link is needed.
 - **Themes:** system, light and dark.
@@ -20,9 +24,10 @@ You pick files or folders from your device. MyReader keeps its own copy, cover a
 | Format | Shelf | Read |
 | --- | --- | --- |
 | EPUB | yes | yes (in-house parser) |
+| TXT | yes | yes (split into chapters) |
 | FB2 | yes | yes |
 | MOBI, AZW3 | yes | yes (metadata and text via PalmDOC) |
-| PDF | yes | yes (`pdfx` / Android PdfRenderer) |
+| PDF | yes | experimental (text fixed to page layout, no reflow, search, notes or selection; password-protected files fail; `pdfx` / Android PdfRenderer) |
 | CBZ, CBR, ZIP, 7Z | yes | yes (`koni_archive`) |
 | DJVU | yes | no (shown as unsupported in the reader) |
 
@@ -100,6 +105,30 @@ The network requests are:
 
 - **Update check:** a read-only call to `https://api.github.com/repos/joyboy64209/MyReader/releases/latest` when the app opens. If the phone is offline, the check is skipped quietly. The **Update now** button opens the APK download URL in the browser.
 - **Login code:** when you sign in or create a profile, the app calls `https://api.emailjs.com/api/v1.0/email/send` and asks EmailJS to send a 6-digit code to the profile email. EmailJS receives the email address, the code, the app name and the code lifetime. The code is created and checked on the device; there is no MyReader account server. The profile and picture stay local only.
+
+## DeepL translation proxy (optional)
+
+The app never stores a DeepL API key. Translation calls a small proxy that you host, for example a Cloudflare Worker. See [docs/DEEPL_PROXY.md](docs/DEEPL_PROXY.md).
+
+1. Deploy `server/deepl_proxy.js` to a Cloudflare Worker.
+2. Add the Worker secret `DEEPL_AUTH_KEY` in the Cloudflare dashboard (Worker settings > Variables and Secrets). Add `DEEPL_API_URL` only for DeepL Pro (`https://api.deepl.com/v2/translate`).
+3. In MyReader open **Settings > DeepL translation proxy** and enter the Worker URL (`https://<name>.<account>.workers.dev`).
+
+Without this URL the Translate action shows a setup message. Dictionary and Wikipedia lookup work without setup.
+
+## WebDAV sync (optional)
+
+MyReader supports Android only, so sync covers Android phones and tablets. It uses your own WebDAV folder; no MyReader account or server is involved. See [docs/SYNC.md](docs/SYNC.md).
+
+1. Create a folder in a WebDAV service (for example Nextcloud at `https://cloud.example.com/remote.php/dav/files/<user>/MyReader`).
+2. Create an app password in that service.
+3. In MyReader open **Settings > WebDAV sync server**, enter the folder URL, username and app password, then tap **Sync now**.
+
+The folder URL, username and password are stored locally in the app's preferences on the device. Use an app password, not your main password. Without setup, sync is off and the app stays local.
+
+## Release notes
+
+See [CHANGELOG.md](CHANGELOG.md). Version 1.3.0 adds TXT, open-with, reader search, text-to-speech, paged/continuous flow, notes/bookmarks/highlights, dictionary/Wikipedia/DeepL lookup, parallel reading, reading appearance controls and optional WebDAV sync. Existing library files and settings stay compatible.
 
 ## Manual setup tasks
 

@@ -6,6 +6,7 @@ import 'package:myreader/core/errors/app_exception.dart';
 import 'package:myreader/core/widgets/status_views.dart';
 import 'package:myreader/features/library/domain/book_item.dart';
 import 'package:myreader/features/library/presentation/import_actions.dart';
+import 'package:myreader/features/reader/data/open_with_bridge.dart';
 import 'package:myreader/features/library/presentation/library_filter_providers.dart';
 import 'package:myreader/features/library/presentation/library_providers.dart';
 import 'package:myreader/features/library/presentation/widgets/book_actions_sheet.dart';
@@ -35,11 +36,50 @@ class LibraryScreen extends ConsumerWidget {
         children: [
           const LibraryToolbar(),
           const ImportProgressBar(),
-          Expanded(child: _LibraryBody(library: library, view: view)),
+          Expanded(
+            child: _OpenWithWatcher(
+              child: _LibraryBody(library: library, view: view),
+            ),
+          ),
         ],
       ),
     );
   }
+}
+
+/// Imports files that arrive from Android's "Open with" intent.
+class _OpenWithWatcher extends ConsumerStatefulWidget {
+  const _OpenWithWatcher({required this.child});
+
+  final Widget child;
+
+  @override
+  ConsumerState<_OpenWithWatcher> createState() => _OpenWithWatcherState();
+}
+
+class _OpenWithWatcherState extends ConsumerState<_OpenWithWatcher> {
+  static const OpenWithBridge _bridge = OpenWithBridge();
+
+  @override
+  void initState() {
+    super.initState();
+    _bridge.listen(_import);
+    _bridge.initialFile().then((OpenedFile? file) {
+      if (file != null) _import(file);
+    });
+  }
+
+  Future<void> _import(OpenedFile file) async {
+    await ref.read(libraryControllerProvider.future);
+    if (!mounted) return;
+    final ImportSummary summary =
+        await ref.read(libraryControllerProvider.notifier).importLocalFile(file.name, file.path);
+    if (!mounted || summary.isEmpty) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Library updated: ${summary.message}.')));
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _LibraryBody extends ConsumerWidget {
@@ -86,7 +126,7 @@ class _EmptyLibraryView extends ConsumerWidget {
     return EmptyStateView(
       icon: Icons.auto_stories_rounded,
       title: 'Your shelf is empty',
-      message: 'Add EPUB, FB2, MOBI, AZW3, PDF, CBZ, CBR, ZIP or 7Z files from your device.\nEverything stays on this device and nothing is uploaded.',
+      message: 'Add EPUB, FB2, MOBI, AZW3, TXT, PDF, CBZ, CBR, ZIP or 7Z files from your device.\nEverything stays on this device and nothing is uploaded.',
       actions: [
         FilledButton.icon(
           onPressed: () => runImport(context, ref, folder: false),

@@ -12,10 +12,11 @@ import 'package:myreader/core/formats/book_chapter.dart';
 import 'package:myreader/core/formats/epub_package.dart';
 import 'package:myreader/core/formats/fb2_document.dart';
 import 'package:myreader/core/formats/mobi_document.dart';
+import 'package:myreader/core/formats/txt_document.dart';
 import 'package:myreader/features/library/domain/book_format.dart';
 import 'package:myreader/features/library/domain/book_item.dart';
 
-/// Loads the chapters of an ebook (EPUB, FB2, MOBI, AZW3) off the UI thread.
+/// Loads the chapters of an ebook (EPUB, TXT, FB2, MOBI, AZW3) off the UI thread.
 class EbookContentLoader {
   const EbookContentLoader();
 
@@ -36,6 +37,8 @@ List<BookChapter> loadEbookChapters(String path, String formatName) {
   switch (format) {
     case BookFormat.epub:
       return _epubChapters(bytes);
+    case BookFormat.txt:
+      return parseTxt(bytes);
     case BookFormat.fb2:
       return parseFb2(bytes).chapters;
     case BookFormat.mobi:

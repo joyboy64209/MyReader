@@ -112,12 +112,14 @@ class LibraryViewData {
     required this.continueReading,
     required this.totalCount,
     required this.counts,
+    required this.finishedCount,
   });
 
   final List<LibraryGroup> groups;
   final List<BookItem> continueReading;
   final int totalCount;
   final List<int> counts;
+  final int finishedCount;
 
   bool get isEmpty => totalCount == 0;
 }
@@ -145,6 +147,7 @@ LibraryViewData buildLibraryView(List<BookItem> items, LibraryFilter filter) {
     continueReading: filter.query.trim().isEmpty ? inProgress : const <BookItem>[],
     totalCount: filtered.length,
     counts: categoryCounts(items),
+    finishedCount: items.where((BookItem item) => item.progress.finished).length,
   );
 }
 

@@ -10,6 +10,7 @@ import 'package:myreader/features/auth/presentation/profile_form_screen.dart';
 import 'package:myreader/features/auth/presentation/profile_screen.dart';
 import 'package:myreader/features/library/presentation/book_details_screen.dart';
 import 'package:myreader/features/library/presentation/library_screen.dart';
+import 'package:myreader/features/reader/presentation/parallel_reading_screen.dart';
 import 'package:myreader/features/reader/presentation/reader_screen.dart';
 import 'package:myreader/features/settings/presentation/settings_screen.dart';
 
@@ -62,6 +63,10 @@ List<RouteBase> _routes() {
     GoRoute(
       path: '/read/:id',
       builder: (BuildContext context, GoRouterState state) => ReaderScreen(bookId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/parallel',
+      builder: (BuildContext context, GoRouterState state) => const ParallelReadingScreen(),
     ),
     ..._authRoutes(),
   ];

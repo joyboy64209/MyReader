@@ -13,9 +13,15 @@ import 'package:myreader/features/reader/presentation/widgets/unsupported_reader
 
 /// Entry point of the reader: picks the right view for the book's format.
 class ReaderScreen extends ConsumerWidget {
-  const ReaderScreen({required this.bookId, super.key});
+  const ReaderScreen({required this.bookId, this.embedded = false, this.active = true, super.key});
 
   final String bookId;
+
+  /// True when shown inside parallel reading; back stays inside the pane.
+  final bool embedded;
+
+  /// False for a parallel pane that is hidden behind the other book.
+  final bool active;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,9 +32,10 @@ class ReaderScreen extends ConsumerWidget {
     }
 
     final Key key = ValueKey<String>('reader_${item.id}');
-    if (item.format.isEbook) return EbookReaderView(key: key, item: item, onProgress: onProgress);
-    if (item.format.isComicArchive) return ComicReaderView(key: key, item: item, onProgress: onProgress);
-    if (item.format.isPdf) return PdfReaderView(key: key, item: item, onProgress: onProgress);
+    final VoidCallback? back = embedded ? () {} : null;
+    if (item.format.isEbook) return EbookReaderView(key: key, item: item, onProgress: onProgress, onBack: back, active: active);
+    if (item.format.isComicArchive) return ComicReaderView(key: key, item: item, onProgress: onProgress, onBack: back);
+    if (item.format.isPdf) return PdfReaderView(key: key, item: item, onProgress: onProgress, onBack: back);
     return UnsupportedReaderView(key: key, item: item);
   }
 

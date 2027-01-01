@@ -2,11 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:myreader/features/library/presentation/import_actions.dart';
 import 'package:myreader/features/settings/presentation/settings_providers.dart';
 
-enum _MoreAction { files, folder }
+enum _MoreAction { files, folder, parallel }
 
 /// App bar with the MyReader mark, a light/dark toggle and import actions.
 class LibraryAppBar extends ConsumerWidget implements PreferredSizeWidget {
@@ -72,11 +73,20 @@ class _MoreMenu extends ConsumerWidget {
     return PopupMenuButton<_MoreAction>(
       key: const Key('library_more_menu'),
       tooltip: 'More',
-      onSelected: (action) => unawaited(runImport(context, ref, folder: action == _MoreAction.folder)),
+      onSelected: (action) => _onSelected(context, ref, action),
       itemBuilder: (BuildContext context) => const <PopupMenuEntry<_MoreAction>>[
         PopupMenuItem<_MoreAction>(value: _MoreAction.files, child: ListTile(leading: Icon(Icons.add_rounded), title: Text('Add files'))),
         PopupMenuItem<_MoreAction>(value: _MoreAction.folder, child: ListTile(leading: Icon(Icons.create_new_folder_outlined), title: Text('Add folder'))),
+        PopupMenuItem<_MoreAction>(value: _MoreAction.parallel, child: ListTile(leading: Icon(Icons.vertical_split_outlined), title: Text('Read two books'))),
       ],
     );
+  }
+
+  void _onSelected(BuildContext context, WidgetRef ref, _MoreAction action) {
+    if (action == _MoreAction.parallel) {
+      context.push('/parallel');
+      return;
+    }
+    unawaited(runImport(context, ref, folder: action == _MoreAction.folder));
   }
 }

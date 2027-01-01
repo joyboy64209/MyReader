@@ -16,10 +16,11 @@ import 'package:myreader/features/settings/presentation/settings_providers.dart'
 
 /// Reads CBZ, CBR, ZIP and 7Z archives in RTL, LTR or vertical mode.
 class ComicReaderView extends ConsumerStatefulWidget {
-  const ComicReaderView({required this.item, required this.onProgress, super.key});
+  const ComicReaderView({required this.item, required this.onProgress, this.onBack, super.key});
 
   final BookItem item;
   final ValueChanged<ReadingProgress> onProgress;
+  final VoidCallback? onBack;
 
   @override
   ConsumerState<ComicReaderView> createState() => _ComicReaderViewState();
@@ -143,6 +144,10 @@ class _ComicReaderViewState extends ConsumerState<ComicReaderView> {
   }
 
   void _back() {
+    if (widget.onBack != null) {
+      widget.onBack!();
+      return;
+    }
     if (context.canPop()) {
       context.pop();
     } else {

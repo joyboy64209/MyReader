@@ -17,6 +17,9 @@ class BookshelfView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final List<Widget> slivers = <Widget>[
+      SliverToBoxAdapter(
+        child: _ShelfSummary(total: view.totalCount, finished: view.finishedCount),
+      ),
       if (view.continueReading.isNotEmpty)
         SliverToBoxAdapter(
           child: ContinueReadingSection(items: view.continueReading, onOpen: onOpen),
@@ -36,6 +39,33 @@ class BookshelfView extends StatelessWidget {
         ),
       BookshelfGrid(items: group.items, onOpen: onOpen, onLongPress: onLongPress),
     ];
+  }
+}
+
+/// Row above the shelf that counts finished books.
+class _ShelfSummary extends StatelessWidget {
+  const _ShelfSummary({required this.total, required this.finished});
+
+  final int total;
+  final int finished;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Row(
+        children: [
+          Icon(Icons.check_circle_outline_rounded, size: 18, color: theme.colorScheme.primary),
+          const SizedBox(width: 6),
+          Text(
+            '$finished of $total finished',
+            key: const Key('finished_count'),
+            style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
   }
 }
 

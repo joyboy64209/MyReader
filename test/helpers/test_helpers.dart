@@ -18,6 +18,10 @@ import 'package:myreader/features/library/domain/book_item.dart';
 import 'package:myreader/features/library/domain/reading_progress.dart';
 import 'package:myreader/features/library/presentation/library_providers.dart';
 import 'package:myreader/features/library/presentation/library_screen.dart';
+import 'package:myreader/features/notes/data/in_memory_annotation_repository.dart';
+import 'package:myreader/features/notes/presentation/annotation_providers.dart';
+import 'package:myreader/features/sync/data/sync_service.dart';
+import 'package:myreader/features/sync/presentation/sync_providers.dart';
 
 /// In-memory preferences store for tests.
 class FakePreferencesStore implements PreferencesStore {
@@ -119,6 +123,15 @@ BookImporter dummyImporter() {
   );
 }
 
+/// Sync service pointed at in-memory stores, for tests.
+SyncService dummySyncService() {
+  return SyncService(
+    libraryRepository: InMemoryLibraryRepository(),
+    annotationRepository: InMemoryAnnotationRepository(),
+    baseDirectory: 'unused',
+  );
+}
+
 /// Pumps the library screen with in-memory providers and returns the container.
 Future<ProviderContainer> pumpLibraryScreen(
   WidgetTester tester, {
@@ -132,6 +145,8 @@ Future<ProviderContainer> pumpLibraryScreen(
       libraryRepositoryProvider.overrideWithValue(repository ?? InMemoryLibraryRepository(items)),
       libraryImporterProvider.overrideWithValue(dummyImporter()),
       importSourceProvider.overrideWithValue(FakeImportSource()),
+      annotationRepositoryProvider.overrideWithValue(InMemoryAnnotationRepository()),
+      syncServiceProvider.overrideWithValue(dummySyncService()),
     ],
   );
   addTearDown(container.dispose);

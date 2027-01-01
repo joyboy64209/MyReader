@@ -9,10 +9,11 @@ import 'package:myreader/features/library/domain/reading_progress.dart';
 
 /// Reads PDF files with pdfx and saves the current page.
 class PdfReaderView extends ConsumerStatefulWidget {
-  const PdfReaderView({required this.item, required this.onProgress, super.key});
+  const PdfReaderView({required this.item, required this.onProgress, this.onBack, super.key});
 
   final BookItem item;
   final ValueChanged<ReadingProgress> onProgress;
+  final VoidCallback? onBack;
 
   @override
   ConsumerState<PdfReaderView> createState() => _PdfReaderViewState();
@@ -83,6 +84,10 @@ class _PdfReaderViewState extends ConsumerState<PdfReaderView> {
   }
 
   void _back() {
+    if (widget.onBack != null) {
+      widget.onBack!();
+      return;
+    }
     if (context.canPop()) {
       context.pop();
     } else {

@@ -85,6 +85,20 @@ class LibraryNotifier extends AsyncNotifier<List<BookItem>> {
     return tally.toSummary();
   }
 
+  /// Imports a file that Android handed to the app through "Open with".
+  Future<ImportSummary> importLocalFile(String fileName, String sourcePath) async {
+    final List<BookItem> next = List<BookItem>.from(_items);
+    final Set<String> known = <String>{for (final BookItem item in next) item.id};
+    final _Tally tally = _Tally();
+    final PickedBookFile file = PickedBookFile(
+      name: fileName,
+      copyTo: (String dest) => File(sourcePath).copy(dest),
+    );
+    await _importOne(ref.read(libraryImporterProvider), file, next, known, tally);
+    if (tally.added > 0) _setItems(next);
+    return tally.toSummary();
+  }
+
   Future<List<PickedBookFile>> _pick(bool folder) async {
     try {
       final ImportSource source = ref.read(importSourceProvider);

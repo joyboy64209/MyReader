@@ -23,7 +23,7 @@ void _bookFormatTests() {
     expect(BookFormat.fromFileName('Vol 1.cbr'), BookFormat.cbr);
     expect(BookFormat.fromFileName('pack.zip'), BookFormat.zip);
     expect(BookFormat.fromFileName('pack.7z'), BookFormat.sevenZ);
-    expect(BookFormat.fromFileName('readme.txt'), BookFormat.unknown);
+    expect(BookFormat.fromFileName('readme.txt'), BookFormat.txt);
     expect(BookFormat.fromFileName('noextension'), BookFormat.unknown);
   });
 
@@ -38,7 +38,7 @@ void _bookFormatTests() {
 
 void _detectCategoryTests() {
   test('ebook formats and PDF/DJVU start as Books', () {
-    for (final BookFormat format in <BookFormat>[BookFormat.epub, BookFormat.fb2, BookFormat.mobi, BookFormat.azw3, BookFormat.pdf, BookFormat.djvu]) {
+    for (final BookFormat format in <BookFormat>[BookFormat.epub, BookFormat.txt, BookFormat.fb2, BookFormat.mobi, BookFormat.azw3, BookFormat.pdf, BookFormat.djvu]) {
       expect(detectCategory(format: format), BookCategory.books, reason: format.name);
     }
   });

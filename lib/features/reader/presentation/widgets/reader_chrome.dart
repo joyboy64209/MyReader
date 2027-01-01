@@ -36,9 +36,11 @@ class ReaderTopBar extends StatelessWidget {
   const ReaderTopBar({
     required this.title,
     required this.onBack,
+    this.showBack = true,
     this.subtitle,
     this.mode,
     this.onCycleMode,
+    this.actions = const <Widget>[],
     super.key,
   });
 
@@ -46,7 +48,11 @@ class ReaderTopBar extends StatelessWidget {
   final String? subtitle;
   final ReadingMode? mode;
   final VoidCallback onBack;
+
+  /// False inside parallel reading, where this pane has no back step.
+  final bool showBack;
   final VoidCallback? onCycleMode;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -59,8 +65,10 @@ class ReaderTopBar extends StatelessWidget {
           height: 56,
           child: Row(
             children: [
-              IconButton(color: Colors.white, tooltip: 'Back', icon: const Icon(Icons.arrow_back_rounded), onPressed: onBack),
+              if (showBack)
+                IconButton(color: Colors.white, tooltip: 'Back', icon: const Icon(Icons.arrow_back_rounded), onPressed: onBack),
               Expanded(child: _TitleBlock(title: title, subtitle: subtitle)),
+              ...actions,
               if (currentMode != null && onCycleMode != null)
                 IconButton(
                   key: const Key('reader_mode_button'),

@@ -1,6 +1,7 @@
 /// File formats the library knows about.
 enum BookFormat {
   epub('EPUB', ['epub']),
+  txt('TXT', ['txt']),
   fb2('FB2', ['fb2']),
   mobi('MOBI', ['mobi', 'prc']),
   azw3('AZW3', ['azw3', 'azw']),
@@ -17,7 +18,7 @@ enum BookFormat {
   final String label;
   final List<String> extensions;
 
-  bool get isEbook => this == epub || this == fb2 || this == mobi || this == azw3;
+  bool get isEbook => this == epub || this == txt || this == fb2 || this == mobi || this == azw3;
 
   bool get isComicArchive => this == cbz || this == cbr || this == zip || this == sevenZ;
 

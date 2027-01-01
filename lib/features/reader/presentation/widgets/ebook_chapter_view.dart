@@ -1,25 +1,32 @@
 import 'package:flutter/material.dart';
 
 import 'package:myreader/core/formats/book_chapter.dart';
+import 'package:myreader/features/reader/presentation/widgets/ebook_text_actions.dart';
+import 'package:myreader/features/settings/presentation/settings_providers.dart';
 
 /// One chapter rendered as a scrollable column of text blocks.
 class EbookChapterView extends StatelessWidget {
   const EbookChapterView({
     required this.chapter,
+    required this.chapterIndex,
     required this.controller,
+    required this.settings,
     required this.onScroll,
     required this.onTap,
+    required this.onTextAction,
     super.key,
   });
 
   final BookChapter chapter;
+  final int chapterIndex;
   final ScrollController controller;
+  final AppSettings settings;
   final ValueChanged<double> onScroll;
   final VoidCallback onTap;
+  final EbookTextHandler onTextAction;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: onTap,
@@ -30,11 +37,14 @@ class EbookChapterView extends StatelessWidget {
         },
         child: ListView(
           controller: controller,
-          padding: const EdgeInsets.fromLTRB(22, 84, 22, 110),
+          padding: EdgeInsets.fromLTRB(22, MediaQuery.paddingOf(context).top + 72, 22, 110),
           children: [
-            Text(chapter.title, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 18),
-            for (final TextBlock block in chapter.blocks) _BlockView(block: block),
+            EbookChapterContent(
+              chapter: chapter,
+              chapterIndex: chapterIndex,
+              settings: settings,
+              onTextAction: onTextAction,
+            ),
           ],
         ),
       ),
@@ -50,26 +60,77 @@ class EbookChapterView extends StatelessWidget {
   }
 }
 
-class _BlockView extends StatelessWidget {
-  const _BlockView({required this.block});
+/// Chapter title and blocks without a scroll view, for paged and continuous modes.
+class EbookChapterContent extends StatelessWidget {
+  const EbookChapterContent({
+    required this.chapter,
+    required this.chapterIndex,
+    required this.settings,
+    required this.onTextAction,
+    this.topPadding = 0,
+    super.key,
+  });
 
-  final TextBlock block;
+  final BookChapter chapter;
+  final int chapterIndex;
+  final AppSettings settings;
+  final EbookTextHandler onTextAction;
+  final double topPadding;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (topPadding > 0) SizedBox(height: topPadding),
+        SelectableText(
+          chapter.title,
+          style: readerTextStyle(settings, weight: FontWeight.w700).copyWith(fontSize: settings.fontSize + 8),
+        ),
+        const SizedBox(height: 18),
+        for (var i = 0; i < chapter.blocks.length; i++)
+          _BlockView(
+            block: chapter.blocks[i],
+            blockIndex: i,
+            chapterIndex: chapterIndex,
+            settings: settings,
+            onTextAction: onTextAction,
+          ),
+      ],
+    );
+  }
+}
+
+class _BlockView extends StatelessWidget {
+  const _BlockView({
+    required this.block,
+    required this.blockIndex,
+    required this.chapterIndex,
+    required this.settings,
+    required this.onTextAction,
+  });
+
+  final TextBlock block;
+  final int blockIndex;
+  final int chapterIndex;
+  final AppSettings settings;
+  final EbookTextHandler onTextAction;
+
+  @override
+  Widget build(BuildContext context) {
     final bool heading = block.type == TextBlockType.heading;
-    if (heading) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 18, bottom: 8),
-        child: Text(block.text, style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
-      );
-    }
+    final TextStyle style = readerTextStyle(
+      settings,
+      weight: heading ? FontWeight.w600 : FontWeight.w400,
+    ).copyWith(fontSize: heading ? settings.fontSize + 3 : settings.fontSize);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Text(
+      padding: EdgeInsets.only(top: heading ? 16 : 0, bottom: heading ? 8 : 14),
+      child: SelectableText(
         block.text,
-        style: theme.textTheme.bodyLarge?.copyWith(height: 1.55),
+        style: style,
+        contextMenuBuilder: (BuildContext context, EditableTextState state) {
+          return buildEbookSelectionMenu(context, state, blockIndex, onTextAction);
+        },
       ),
     );
   }
