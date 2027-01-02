@@ -149,6 +149,7 @@ class _EditBookSheetState extends ConsumerState<EditBookSheet> {
       setState(() => _error = 'Enter a year like 2019, or leave it empty.');
       return;
     }
+    final List<String> edited = _editedFields(item, title, year);
     final BookItem updated = item.copyWith(
       title: title,
       author: _clean(_author.text),
@@ -158,11 +159,22 @@ class _EditBookSheetState extends ConsumerState<EditBookSheet> {
       category: _category,
       categoryEdited: _category != item.category || item.categoryEdited,
       readingMode: _mode,
+      editedFields: edited,
     );
     final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
     ref.read(libraryControllerProvider.notifier).updateItem(updated);
     Navigator.of(context).pop();
     messenger.showSnackBar(const SnackBar(content: Text('Details saved.')));
+  }
+
+  List<String> _editedFields(BookItem item, String title, int? year) {
+    final Set<String> fields = <String>{...item.editedFields};
+    if (title != item.title) fields.add('title');
+    if (_clean(_author.text) != item.author) fields.add('author');
+    if (_clean(_series.text) != item.series) fields.add('series');
+    if (year != item.year) fields.add('year');
+    if (_clean(_volume.text) != item.volume) fields.add('volume');
+    return fields.toList();
   }
 
   int? _parseYear() {

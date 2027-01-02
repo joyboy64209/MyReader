@@ -4,12 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:myreader/core/preferences/preferences_store.dart';
 import 'package:myreader/features/library/domain/book_category.dart';
+import 'package:myreader/features/library/domain/book_format.dart';
+import 'package:myreader/features/library/domain/book_grouping.dart';
 import 'package:myreader/features/library/domain/book_item.dart';
+import 'package:myreader/features/library/domain/format_group.dart';
 import 'package:myreader/features/library/domain/library_arrangement.dart';
 import 'package:myreader/features/library/domain/library_arranger.dart';
 import 'package:myreader/features/library/domain/library_filter.dart';
 import 'package:myreader/features/library/domain/library_group.dart';
 import 'package:myreader/features/library/presentation/library_providers.dart';
+import 'package:myreader/features/settings/presentation/settings_providers.dart';
 
 const String _categoryKey = 'library_filter_category';
 const String _arrangementKey = 'library_arrangement';
@@ -125,9 +129,18 @@ class LibraryViewData {
 }
 
 /// Filtered and arranged shelf for the current [LibraryFilter].
-LibraryViewData buildLibraryView(List<BookItem> items, LibraryFilter filter) {
+LibraryViewData buildLibraryView(
+  List<BookItem> items,
+  LibraryFilter filter, {
+  BookFormat? preferredFormat,
+}) {
+  final List<FormatGroup> formatGroups = BookGrouping.group(items);
+  final List<BookItem> display = <BookItem>[
+    for (final FormatGroup group in formatGroups)
+      BookGrouping.preferred(group, preferredFormat),
+  ];
   final List<BookItem> filtered = filterLibrary(
-    items,
+    display,
     category: filter.category,
     query: filter.query,
   );
@@ -136,7 +149,7 @@ LibraryViewData buildLibraryView(List<BookItem> items, LibraryFilter filter) {
     filter.arrangement,
     filter.ascending,
   );
-  final List<BookItem> inProgress = items.where((BookItem item) {
+  final List<BookItem> inProgress = display.where((BookItem item) {
     final bool inCategory = filter.category == null || item.category == filter.category;
     return inCategory && item.isInProgress;
   }).toList()..sort((BookItem a, BookItem b) {
@@ -146,7 +159,7 @@ LibraryViewData buildLibraryView(List<BookItem> items, LibraryFilter filter) {
     groups: groups,
     continueReading: filter.query.trim().isEmpty ? inProgress : const <BookItem>[],
     totalCount: filtered.length,
-    counts: categoryCounts(items),
+    counts: categoryCounts(display),
     finishedCount: items.where((BookItem item) => item.progress.finished).length,
   );
 }
@@ -155,5 +168,26 @@ LibraryViewData buildLibraryView(List<BookItem> items, LibraryFilter filter) {
 final libraryViewProvider = Provider<LibraryViewData?>((ref) {
   final List<BookItem>? items = ref.watch(libraryControllerProvider).value;
   if (items == null) return null;
-  return buildLibraryView(items, ref.watch(libraryFilterProvider));
+  return buildLibraryView(
+    items,
+    ref.watch(libraryFilterProvider),
+    preferredFormat: ref.watch(settingsProvider).preferredFormat,
+  );
 });
+
+/// The format group of a book, with at least one entry.
+final formatGroupByBookProvider = Provider.family<FormatGroup, String>((ref, String id) {
+  final List<BookItem> items = ref.watch(libraryControllerProvider).value ?? const <BookItem>[];
+  final Map<String, FormatGroup> groups = BookGrouping.byBookId(items);
+  if (groups[id] case final FormatGroup group) return group;
+  final BookItem? item = bookById(items, id);
+  return FormatGroup(key: 'single:$id', items: <BookItem>[?item]);
+});
+
+/// Finds a book by id in a plain list.
+BookItem? bookById(List<BookItem> items, String id) {
+  for (final BookItem item in items) {
+    if (item.id == id) return item;
+  }
+  return null;
+}

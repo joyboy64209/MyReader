@@ -48,7 +48,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final AuthState auth = ref.watch(authProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Verify email')),
       body: SafeArea(
@@ -58,7 +57,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: _OtpForm(
-                email: auth.pendingEmail ?? 'your email',
+                email: 'your profile',
                 controller: _code,
                 error: _error,
                 sending: _sending,

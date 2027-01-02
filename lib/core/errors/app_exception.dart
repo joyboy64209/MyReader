@@ -28,3 +28,8 @@ final class UnsupportedBookException extends AppException {
 final class BookReadException extends AppException {
   const BookReadException(super.message, {super.cause});
 }
+
+/// Error raised when a catalog source or download fails.
+final class CatalogException extends AppException {
+  const CatalogException(super.message, {super.cause});
+}

@@ -29,6 +29,11 @@ abstract final class BookMapper {
       'addedAt': item.addedAt.toIso8601String(),
       'fileSize': item.fileSize,
       'progress': progressToMap(item.progress),
+      'sourceName': item.sourceName,
+      'sourceUrl': item.sourceUrl,
+      'editedFields': item.editedFields,
+      'groupOverride': item.groupOverride,
+      'groupSeparated': item.groupSeparated,
     };
   }
 
@@ -55,6 +60,11 @@ abstract final class BookMapper {
       addedAt: DateTime.tryParse(_string(map['addedAt']) ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
       fileSize: _int(map['fileSize']) ?? 0,
       progress: progressFromMap(map['progress']),
+      sourceName: _string(map['sourceName']),
+      sourceUrl: _string(map['sourceUrl']),
+      editedFields: _genres(map['editedFields']),
+      groupOverride: _string(map['groupOverride']),
+      groupSeparated: map['groupSeparated'] == true,
     );
   }
 

@@ -4,11 +4,14 @@ import 'package:go_router/go_router.dart';
 
 import 'package:myreader/core/widgets/app_shell.dart';
 import 'package:myreader/features/auth/presentation/auth_controller.dart';
+import 'package:myreader/features/catalog/presentation/browse_screen.dart';
 import 'package:myreader/features/auth/presentation/login_screen.dart';
 import 'package:myreader/features/auth/presentation/otp_screen.dart';
 import 'package:myreader/features/auth/presentation/profile_form_screen.dart';
 import 'package:myreader/features/auth/presentation/profile_screen.dart';
 import 'package:myreader/features/library/presentation/book_details_screen.dart';
+import 'package:myreader/features/community/presentation/chat_screen.dart';
+import 'package:myreader/features/community/presentation/community_screen.dart';
 import 'package:myreader/features/library/presentation/library_screen.dart';
 import 'package:myreader/features/reader/presentation/parallel_reading_screen.dart';
 import 'package:myreader/features/reader/presentation/reader_screen.dart';
@@ -37,24 +40,49 @@ String? _redirect(AuthState auth, GoRouterState state) {
   final bool isPublic = _publicRoutes.contains(location);
   if (auth.status == AuthStatus.signedIn) return isPublic ? '/' : null;
   if (!isPublic) return '/login';
-  if (location == '/login/otp' && auth.status != AuthStatus.codeSent) return '/login';
+  if (location == '/login/otp') return '/login';
   return null;
 }
 
 List<RouteBase> _routes() {
   return <RouteBase>[
-    StatefulShellRoute.indexedStack(
-      builder: (BuildContext context, GoRouterState state, StatefulNavigationShell shell) {
-        return AppShell(navigationShell: shell);
-      },
-      branches: <StatefulShellBranch>[
-        StatefulShellBranch(routes: <RouteBase>[
-          GoRoute(path: '/', builder: (BuildContext context, GoRouterState state) => const LibraryScreen()),
-        ]),
-        StatefulShellBranch(routes: <RouteBase>[
-          GoRoute(path: '/settings', builder: (BuildContext context, GoRouterState state) => const SettingsScreen()),
-        ]),
-      ],
+    _shellRoute(),
+    ..._detailRoutes(),
+    ..._authRoutes(),
+  ];
+}
+
+RouteBase _shellRoute() {
+  return StatefulShellRoute.indexedStack(
+    builder: (BuildContext context, GoRouterState state, StatefulNavigationShell shell) {
+      return AppShell(navigationShell: shell);
+    },
+    branches: _shellBranches(),
+  );
+}
+
+List<StatefulShellBranch> _shellBranches() {
+  return <StatefulShellBranch>[
+    StatefulShellBranch(routes: <RouteBase>[
+      GoRoute(path: '/', builder: (BuildContext context, GoRouterState state) => const LibraryScreen()),
+    ]),
+    StatefulShellBranch(routes: <RouteBase>[
+      GoRoute(path: '/browse', builder: (BuildContext context, GoRouterState state) => const BrowseScreen()),
+    ]),
+    StatefulShellBranch(routes: <RouteBase>[
+      GoRoute(path: '/community', builder: (BuildContext context, GoRouterState state) => const CommunityScreen()),
+    ]),
+    StatefulShellBranch(routes: <RouteBase>[
+      GoRoute(path: '/settings', builder: (BuildContext context, GoRouterState state) => const SettingsScreen()),
+    ]),
+  ];
+}
+
+List<RouteBase> _detailRoutes() {
+  return <RouteBase>[
+    GoRoute(
+      path: '/community/chat/:id',
+      builder: (BuildContext context, GoRouterState state) => ChatScreen(channelId: state.pathParameters['id']!),
     ),
     GoRoute(
       path: '/book/:id',
@@ -68,7 +96,6 @@ List<RouteBase> _routes() {
       path: '/parallel',
       builder: (BuildContext context, GoRouterState state) => const ParallelReadingScreen(),
     ),
-    ..._authRoutes(),
   ];
 }
 

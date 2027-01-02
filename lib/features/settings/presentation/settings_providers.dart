@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:myreader/core/preferences/preferences_store.dart';
+import 'package:myreader/features/library/domain/book_format.dart';
 import 'package:myreader/features/library/domain/reading_mode.dart';
 
 /// How ebook chapters are laid out: one chapter per page or one scroll list.
@@ -74,6 +75,7 @@ class AppSettings {
     this.webdavUrl = '',
     this.webdavUser = '',
     this.webdavPassword = '',
+    this.preferredFormat,
   });
 
   final ThemeMode themeMode;
@@ -88,6 +90,7 @@ class AppSettings {
   final String webdavUrl;
   final String webdavUser;
   final String webdavPassword;
+  final BookFormat? preferredFormat;
 
   AppSettings copyWith({
     ThemeMode? themeMode,
@@ -102,6 +105,7 @@ class AppSettings {
     String? webdavUrl,
     String? webdavUser,
     String? webdavPassword,
+    Object? preferredFormat = _unset,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -116,6 +120,9 @@ class AppSettings {
       webdavUrl: webdavUrl ?? this.webdavUrl,
       webdavUser: webdavUser ?? this.webdavUser,
       webdavPassword: webdavPassword ?? this.webdavPassword,
+      preferredFormat: identical(preferredFormat, _unset)
+          ? this.preferredFormat
+          : preferredFormat as BookFormat?,
     );
   }
 }
@@ -132,6 +139,8 @@ const String settingsDeeplProxyKey = 'settings_deepl_proxy_url';
 const String settingsWebdavUrlKey = 'settings_webdav_url';
 const String settingsWebdavUserKey = 'settings_webdav_user';
 const String settingsWebdavPasswordKey = 'settings_webdav_password';
+const String settingsPreferredFormatKey = 'settings_preferred_format';
+const Object _unset = Object();
 
 class SettingsNotifier extends Notifier<AppSettings> {
   @override
@@ -150,6 +159,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
       webdavUrl: (store.getString(settingsWebdavUrlKey) ?? '').trim(),
       webdavUser: (store.getString(settingsWebdavUserKey) ?? '').trim(),
       webdavPassword: store.getString(settingsWebdavPasswordKey) ?? '',
+      preferredFormat: _formatFromName(store.getString(settingsPreferredFormatKey)),
     );
   }
 
@@ -208,6 +218,18 @@ class SettingsNotifier extends Notifier<AppSettings> {
     unawaited(_saveString(settingsWebdavUrlKey, url.trim()));
     unawaited(_saveString(settingsWebdavUserKey, user.trim()));
     unawaited(_saveString(settingsWebdavPasswordKey, password));
+  }
+
+  void setPreferredFormat(BookFormat? format) {
+    state = state.copyWith(preferredFormat: format);
+    unawaited(_saveString(settingsPreferredFormatKey, format?.name ?? ''));
+  }
+
+  BookFormat? _formatFromName(String? name) {
+    for (final BookFormat format in BookFormat.values) {
+      if (format.name == name) return format;
+    }
+    return null;
   }
 
   ThemeMode _themeFromName(String? name) {

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:myreader/features/library/domain/book_item.dart';
+import 'package:myreader/features/library/presentation/library_filter_providers.dart';
 import 'package:myreader/features/library/presentation/widgets/book_cover.dart';
 
 /// One standing book on a shelf row: cover, wooden plank, title and author.
-class BookCard extends StatelessWidget {
+class BookCard extends ConsumerWidget {
   const BookCard({required this.item, required this.onTap, required this.onLongPress, super.key});
 
   final BookItem item;
@@ -12,7 +14,8 @@ class BookCard extends StatelessWidget {
   final VoidCallback onLongPress;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final String label = ref.watch(formatGroupByBookProvider(item.id)).formatLabel;
     return InkWell(
       onTap: onTap,
       onLongPress: onLongPress,
@@ -20,7 +23,10 @@ class BookCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: BookCover(item: item)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: BookCover(item: item, formatLabel: label),
+          ),
           const SizedBox(height: 5),
           const ShelfPlank(),
           const SizedBox(height: 7),

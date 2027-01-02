@@ -8,12 +8,15 @@ import 'package:myreader/features/library/presentation/widgets/book_actions_shee
 import 'package:myreader/features/library/presentation/widgets/book_cover.dart';
 import 'package:myreader/features/library/presentation/widgets/category_icons.dart';
 import 'package:myreader/features/library/presentation/widgets/edit_book_sheet.dart';
+import 'package:myreader/features/metadata/presentation/metadata_suggestions_sheet.dart';
+import 'package:myreader/features/sharing/presentation/book_share_sheet.dart';
 
 /// Cover, title, author and key facts on the details screen.
 class BookDetailsHeader extends StatelessWidget {
-  const BookDetailsHeader({required this.item, super.key});
+  const BookDetailsHeader({required this.item, this.formatLabel, super.key});
 
   final BookItem item;
+  final String? formatLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +34,7 @@ class BookDetailsHeader extends StatelessWidget {
               const SizedBox(height: 4),
               Text(item.authorLabel, style: theme.textTheme.bodyLarge),
               const SizedBox(height: 10),
-              _HeaderTags(item: item),
+              _HeaderTags(item: item, formatLabel: formatLabel),
               if (item.progress.hasStarted) ...[
                 const SizedBox(height: 10),
                 Text(
@@ -48,9 +51,10 @@ class BookDetailsHeader extends StatelessWidget {
 }
 
 class _HeaderTags extends StatelessWidget {
-  const _HeaderTags({required this.item});
+  const _HeaderTags({required this.item, this.formatLabel});
 
   final BookItem item;
+  final String? formatLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +63,7 @@ class _HeaderTags extends StatelessWidget {
       runSpacing: 6,
       children: [
         _Tag(icon: iconForCategory(item.category), label: item.category.label),
-        _Tag(icon: Icons.insert_drive_file_outlined, label: item.format.label),
+        _Tag(icon: Icons.insert_drive_file_outlined, label: formatLabel ?? item.format.label),
         if (item.year != null) _Tag(icon: Icons.calendar_today_outlined, label: '${item.year}'),
         if (item.series != null) _Tag(icon: Icons.library_books_outlined, label: item.seriesLabel),
         if (item.volume != null) _Tag(icon: Icons.tag_rounded, label: item.volume!),
@@ -124,23 +128,42 @@ class BookDetailsActions extends ConsumerWidget {
       spacing: 8,
       runSpacing: 8,
       alignment: WrapAlignment.center,
-      children: [
-        OutlinedButton.icon(
-          onPressed: () => showEditBookSheet(context, item.id),
-          icon: const Icon(Icons.edit_outlined),
-          label: const Text('Edit details'),
-        ),
-        OutlinedButton.icon(
-          onPressed: () => showBookActionsSheet(context, item),
-          icon: const Icon(Icons.tune_rounded),
-          label: const Text('Category & direction'),
-        ),
-        OutlinedButton.icon(
-          onPressed: () => _remove(context, ref),
-          icon: const Icon(Icons.delete_outline_rounded),
-          label: const Text('Remove'),
-        ),
-      ],
+      children: _detailButtons(context, ref) + <Widget>[_removeButton(context, ref)],
+    );
+  }
+
+  List<Widget> _detailButtons(BuildContext context, WidgetRef ref) {
+    return <Widget>[
+      OutlinedButton.icon(
+        onPressed: () => showEditBookSheet(context, item.id),
+        icon: const Icon(Icons.edit_outlined),
+        label: const Text('Edit details'),
+      ),
+      OutlinedButton.icon(
+        onPressed: () => showBookActionsSheet(context, item),
+        icon: const Icon(Icons.tune_rounded),
+        label: const Text('More actions'),
+      ),
+      OutlinedButton.icon(
+        key: const Key('details_share_button'),
+        onPressed: () => showBookShareSheet(context, item),
+        icon: const Icon(Icons.share_rounded),
+        label: const Text('Share'),
+      ),
+      OutlinedButton.icon(
+        key: const Key('details_suggest_button'),
+        onPressed: () => showMetadataSuggestionsSheet(context, item.id),
+        icon: const Icon(Icons.auto_fix_high_rounded),
+        label: const Text('Suggest metadata'),
+      ),
+    ];
+  }
+
+  Widget _removeButton(BuildContext context, WidgetRef ref) {
+    return OutlinedButton.icon(
+      onPressed: () => _remove(context, ref),
+      icon: const Icon(Icons.delete_outline_rounded),
+      label: const Text('Remove'),
     );
   }
 
@@ -175,6 +198,7 @@ class BookDetailsInfo extends StatelessWidget {
         Text('File details', style: theme.textTheme.titleMedium),
         const SizedBox(height: 6),
         _row(context, 'File name', item.fileName),
+        if (item.sourceLabel != null) _row(context, 'Source', _sourceText(item)),
         _row(context, 'Publisher', item.publisher ?? '—'),
         _row(context, 'Language', item.language ?? '—'),
         _row(context, 'Genres', item.genres.isEmpty ? '—' : item.genres.join(', ')),
@@ -182,6 +206,11 @@ class BookDetailsInfo extends StatelessWidget {
         _row(context, 'Size', _sizeLabel(item.fileSize)),
       ],
     );
+  }
+
+  String _sourceText(BookItem item) {
+    final String? url = item.sourceUrl;
+    return url == null ? item.sourceLabel! : '${item.sourceLabel} · $url';
   }
 
   Widget _row(BuildContext context, String label, String value) {

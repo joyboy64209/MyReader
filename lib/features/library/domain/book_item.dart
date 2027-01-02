@@ -34,6 +34,11 @@ abstract class BookItem with _$BookItem {
     ReadingMode? readingMode,
     @Default(0) int fileSize,
     @Default(ReadingProgress.none) ReadingProgress progress,
+    String? sourceName,
+    String? sourceUrl,
+    @Default(<String>[]) List<String> editedFields,
+    String? groupOverride,
+    @Default(false) bool groupSeparated,
   }) = _BookItem;
 
   String get authorLabel => _textOr(author, 'Unknown author');
@@ -46,6 +51,15 @@ abstract class BookItem with _$BookItem {
 
   /// True while the item is part-way through and not finished yet.
   bool get isInProgress => progress.hasStarted && !progress.finished;
+
+  /// Where the file came from, for example a catalog name.
+  String? get sourceLabel {
+    final String name = (sourceName ?? '').trim();
+    return name.isEmpty ? null : name;
+  }
+
+  /// True when the user edited [field] by hand.
+  bool wasEdited(String field) => editedFields.contains(field);
 
   /// Reading mode the reader uses, honoring the per-item override.
   ReadingMode get effectiveReadingMode {

@@ -7,11 +7,18 @@ import 'package:myreader/features/library/presentation/widgets/category_icons.da
 
 /// Cover art for a [BookItem] with a generated fallback and progress bar.
 class BookCover extends StatelessWidget {
-  const BookCover({required this.item, this.showProgress = true, this.showFormatBadge = true, super.key});
+  const BookCover({
+    required this.item,
+    this.showProgress = true,
+    this.showFormatBadge = true,
+    this.formatLabel,
+    super.key,
+  });
 
   final BookItem item;
   final bool showProgress;
   final bool showFormatBadge;
+  final String? formatLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +33,7 @@ class BookCover extends StatelessWidget {
             children: [
               CoverArtwork(item: item),
               if (showProgress && item.progress.fraction > 0) CoverProgressBar(fraction: item.progress.fraction),
-              if (showFormatBadge) Positioned(top: 6, right: 6, child: FormatBadge(label: item.format.label)),
+              if (showFormatBadge) Positioned(top: 6, right: 6, child: FormatBadge(label: formatLabel ?? item.format.label)),
             ],
           ),
         ),

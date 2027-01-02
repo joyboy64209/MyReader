@@ -35,8 +35,11 @@ class BookImporter {
   /// Imports one source file. Returns a failed result instead of throwing.
   Future<ImportResult> importFile(
     String fileName,
-    Future<void> Function(String destPath) copyTo,
-  ) async {
+    Future<void> Function(String destPath) copyTo, {
+    String? sourceName,
+    String? sourceUrl,
+    List<int>? coverBytes,
+  }) async {
     final BookFormat format = BookFormat.fromFileName(fileName);
     if (format == BookFormat.unknown) {
       return ImportResult(error: '$fileName is not a supported format.');
@@ -50,7 +53,9 @@ class BookImporter {
       } else {
         await incoming.rename(target.path);
       }
-      return ImportResult(item: await _buildItem(id, fileName, target, format));
+      return ImportResult(
+        item: await _buildItem(id, fileName, target, format, sourceName: sourceName, sourceUrl: sourceUrl, extraCover: coverBytes),
+      );
     } catch (error) {
       return ImportResult(error: 'Could not add $fileName. ${_describe(error)}');
     }
@@ -89,17 +94,27 @@ class BookImporter {
     }
   }
 
-  Future<BookItem> _buildItem(String id, String fileName, File file, BookFormat format) async {
+  Future<BookItem> _buildItem(
+    String id,
+    String fileName,
+    File file,
+    BookFormat format, { // optional source metadata
+      String? sourceName,
+      String? sourceUrl,
+      List<int>? extraCover,
+    }) async
+  {
     final BookMetadata metadata = await metadataReader.read(
       filePath: file.path,
       fileName: fileName,
       format: format,
     );
-    final String? coverPath = await _saveCover(id, metadata.coverBytes);
+    final String? coverPath = await _saveCover(id, metadata.coverBytes ?? extraCover);
     final String title = (metadata.title ?? '').trim().isEmpty
         ? TitleCleaner.cleanTitle(fileName)
         : metadata.title!.trim();
-    return _item(id, title, fileName, file, format, metadata, coverPath, await file.length());
+    final BookItem item = _item(id, title, fileName, file, format, metadata, coverPath, await file.length());
+    return item.copyWith(sourceName: _clean(sourceName), sourceUrl: _clean(sourceUrl));
   }
 
   BookItem _item(

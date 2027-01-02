@@ -20,6 +20,7 @@ class ProfileFormScreen extends ConsumerStatefulWidget {
 class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
   late final TextEditingController _username;
   late final TextEditingController _email;
+  late final TextEditingController _password;
   String? _photoPath;
   bool _remember = true;
   bool _busy = false;
@@ -31,6 +32,7 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
     final UserProfile? profile = ref.read(authProvider).profile;
     _username = TextEditingController(text: widget.editing ? profile?.username ?? '' : '');
     _email = TextEditingController(text: widget.editing ? profile?.email ?? '' : '');
+    _password = TextEditingController();
     _photoPath = widget.editing ? profile?.photoPath : null;
     _remember = widget.editing ? ref.read(authProvider).rememberDevice : true;
   }
@@ -39,6 +41,7 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
   void dispose() {
     _username.dispose();
     _email.dispose();
+    _password.dispose();
     super.dispose();
   }
 
@@ -57,10 +60,27 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
       _busy = true;
       _error = null;
     });
-    final String? error = await ref.read(authProvider.notifier).startSignUp(
+    final String? validationError = _validateCreate();
+    if (validationError != null) {
+      setState(() {
+        _busy = false;
+        _error = validationError;
+      });
+      return;
+    }
+    await _createProfile();
+  }
+
+  String? _validateCreate() {
+    return validateUsername(_username.text) ?? validatePassword(_password.text);
+  }
+
+  Future<void> _createProfile() async {
+    final String? error = await ref.read(authProvider.notifier).createProfile(
       username: _username.text,
       email: _email.text,
       photoPath: _photoPath,
+      password: _password.text,
       remember: _remember,
     );
     if (!mounted) return;
@@ -69,13 +89,15 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
       setState(() => _error = error);
       return;
     }
-    context.go('/login/otp');
+    context.go('/');
   }
 
   Future<void> _saveEdit() async {
-    final String? error = validateUsername(_username.text) ?? validateEmail(_email.text);
-    if (error != null) {
-      setState(() => _error = error);
+    final String? usernameError = validateUsername(_username.text);
+    final String? emailError = validateEmail(_email.text);
+    final String? passwordError = validatePassword(_password.text);
+    if (usernameError != null || emailError != null || passwordError != null) {
+      setState(() => _error = usernameError ?? emailError ?? passwordError);
       return;
     }
     final UserProfile? profile = ref.read(authProvider).profile;
@@ -85,7 +107,10 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
       email: _email.text.trim(),
       photoPath: _photoPath,
     );
-    await ref.read(authProvider.notifier).updateProfile(updated);
+    await ref.read(authProvider.notifier).updateProfile(
+      updated,
+      password: _password.text.trim().isEmpty ? null : _password.text.trim(),
+    );
     if (mounted) context.pop();
   }
 
@@ -101,6 +126,7 @@ class _ProfileFormScreenState extends ConsumerState<ProfileFormScreen> {
           _ProfileFields(
             username: _username,
             email: _email,
+            password: _password,
             remember: _remember,
             busy: _busy,
             showRemember: !widget.editing,
@@ -149,6 +175,7 @@ class _ProfileFields extends StatelessWidget {
   const _ProfileFields({
     required this.username,
     required this.email,
+    required this.password,
     required this.remember,
     required this.busy,
     required this.showRemember,
@@ -160,6 +187,7 @@ class _ProfileFields extends StatelessWidget {
 
   final TextEditingController username;
   final TextEditingController email;
+  final TextEditingController password;
   final bool remember;
   final bool busy;
   final bool showRemember;
@@ -173,7 +201,7 @@ class _ProfileFields extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _CredentialsFields(username: username, email: email, onSubmit: onSubmit),
+        _CredentialsFields(username: username, email: email, password: password, onSubmit: onSubmit),
         if (showRemember) ...<Widget>[
           const SizedBox(height: 8),
           _ProfileRememberTile(remember: remember, onChanged: onRemember),
@@ -203,10 +231,11 @@ class _ButtonSpinner extends StatelessWidget {
 }
 
 class _CredentialsFields extends StatelessWidget {
-  const _CredentialsFields({required this.username, required this.email, required this.onSubmit});
+  const _CredentialsFields({required this.username, required this.email, required this.password, required this.onSubmit});
 
   final TextEditingController username;
   final TextEditingController email;
+  final TextEditingController password;
   final VoidCallback onSubmit;
 
   @override
@@ -224,9 +253,17 @@ class _CredentialsFields extends StatelessWidget {
           key: const Key('profile_email'),
           controller: email,
           keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.next,
+          decoration: const InputDecoration(labelText: 'Email (optional)', prefixIcon: Icon(Icons.mail_outline_rounded)),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          key: const Key('profile_password'),
+          controller: password,
+          obscureText: true,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => onSubmit(),
-          decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline_rounded)),
+          decoration: const InputDecoration(labelText: 'Password (optional)', prefixIcon: Icon(Icons.lock_outline_rounded)),
         ),
       ],
     );

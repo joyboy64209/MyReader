@@ -85,6 +85,39 @@ class LibraryNotifier extends AsyncNotifier<List<BookItem>> {
     return tally.toSummary();
   }
 
+  /// Imports a downloaded catalog book and records where it came from.
+  Future<ImportSummary> importDownloadedFile({
+    required String fileName,
+    required Future<void> Function(String destPath) copyTo,
+    String? sourceName,
+    String? sourceUrl,
+    List<int>? coverBytes,
+  }) async {
+    final List<BookItem> next = List<BookItem>.from(_items);
+    final Set<String> known = <String>{for (final BookItem item in next) item.id};
+    final _Tally tally = _Tally();
+    final PickedBookFile file = PickedBookFile(name: fileName, copyTo: copyTo);
+    final ImportResult result = await ref.read(libraryImporterProvider).importFile(
+          fileName,
+          file.copyTo,
+          sourceName: sourceName,
+          sourceUrl: sourceUrl,
+          coverBytes: coverBytes,
+        );
+    final BookItem? item = result.item;
+    if (item == null) {
+      tally.failed++;
+      if (result.error != null) tally.errors.add(result.error!);
+    } else if (known.add(item.id)) {
+      next.add(item);
+      tally.added++;
+    } else {
+      tally.skipped++;
+    }
+    if (tally.added > 0) _setItems(next);
+    return tally.toSummary();
+  }
+
   /// Imports a file that Android handed to the app through "Open with".
   Future<ImportSummary> importLocalFile(String fileName, String sourcePath) async {
     final List<BookItem> next = List<BookItem>.from(_items);
@@ -134,6 +167,29 @@ class LibraryNotifier extends AsyncNotifier<List<BookItem>> {
     _setItems(<BookItem>[
       for (final BookItem item in _items) item.id == updated.id ? updated : item,
     ]);
+  }
+
+  /// Merges the files of two entries under one grouped book.
+  void mergeBooks(String firstId, String secondId) {
+    if (firstId == secondId) return;
+    final String key = 'manual:$firstId';
+    _setItems(<BookItem>[
+      for (final BookItem item in _items)
+        item.id == firstId || item.id == secondId || item.groupOverride == key
+            ? item.copyWith(groupOverride: key, groupSeparated: false)
+            : item,
+    ]);
+  }
+
+  /// Takes one file out of its format group.
+  void separateBook(String id) {
+    updateItem(bookById(id)!.copyWith(groupSeparated: true, groupOverride: null));
+  }
+
+  /// Applies metadata details that the user approved in the review sheet.
+  void applySuggestions(BookItem updated, Iterable<String> fields) {
+    final Set<String> edited = <String>{...updated.editedFields, ...fields};
+    updateItem(updated.copyWith(editedFields: edited.toList()));
   }
 
   /// Applies a manual category correction from the user.

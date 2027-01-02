@@ -8,7 +8,9 @@ import 'package:myreader/features/library/domain/book_item.dart';
 import 'package:myreader/features/library/presentation/import_actions.dart';
 import 'package:myreader/features/reader/data/open_with_bridge.dart';
 import 'package:myreader/features/library/presentation/library_filter_providers.dart';
+import 'package:myreader/features/library/domain/book_grouping.dart';
 import 'package:myreader/features/library/presentation/library_providers.dart';
+import 'package:myreader/features/settings/presentation/settings_providers.dart';
 import 'package:myreader/features/library/presentation/widgets/book_actions_sheet.dart';
 import 'package:myreader/features/library/presentation/widgets/bookshelf_view.dart';
 import 'package:myreader/features/library/presentation/widgets/import_options_sheet.dart';
@@ -107,9 +109,15 @@ class _LibraryBody extends ConsumerWidget {
     if (data.totalCount == 0) return const _NoMatchesView();
     return BookshelfView(
       view: data,
-      onOpen: (BookItem item) => context.push('/book/${item.id}'),
+      onOpen: (BookItem item) => _open(context, ref, item),
       onLongPress: (BookItem item) => showBookActionsSheet(context, item),
     );
+  }
+
+  void _open(BuildContext context, WidgetRef ref, BookItem item) {
+    final preferred = ref.read(settingsProvider).preferredFormat;
+    final selected = BookGrouping.preferred(ref.read(formatGroupByBookProvider(item.id)), preferred);
+    context.push('/book/${selected.id}');
   }
 
   String _errorMessage(Object? error) {

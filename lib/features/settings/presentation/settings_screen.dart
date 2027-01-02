@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:myreader/features/auth/domain/user_profile.dart';
 import 'package:myreader/features/auth/presentation/auth_controller.dart';
 import 'package:myreader/features/auth/presentation/widgets/profile_avatar.dart';
+import 'package:myreader/features/library/domain/book_format.dart';
 import 'package:myreader/features/library/domain/reading_mode.dart';
 import 'package:myreader/features/library/presentation/library_providers.dart';
 import 'package:myreader/features/reader/presentation/widgets/reader_settings_sheet.dart';
@@ -61,28 +62,36 @@ class _ReadingSection extends ConsumerWidget {
     final AppSettings settings = ref.watch(settingsProvider);
     final SettingsNotifier notifier = ref.read(settingsProvider.notifier);
     return Column(
-      children: [
-        const _SectionLabel('Reading'),
-        ListTile(
-          key: const Key('reading_appearance_tile'),
-          leading: const Icon(Icons.text_fields_rounded),
-          title: const Text('Reading appearance'),
-          subtitle: Text('${settings.readerFont.label} · ${settings.fontSize.round()} pt · ${settings.readerPalette.label}'),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => showReaderSettingsSheet(context),
-        ),
-        _FlowPicker(flow: settings.ebookFlow, onChanged: notifier.setEbookFlow),
-        _ComicModePicker(mode: settings.comicReadingMode, onChanged: notifier.setComicReadingMode),
-        SwitchListTile(
-          key: const Key('page_counter_switch'),
-          secondary: const Icon(Icons.pin_rounded),
-          title: const Text('Show page counter'),
-          subtitle: const Text('Faded page number at the bottom while the reader menu is hidden.'),
-          value: settings.showPageCounter,
-          onChanged: notifier.setShowPageCounter,
-        ),
-      ],
+      children: _readingChildren(settings, notifier, context),
     );
+  }
+
+  List<Widget> _readingChildren(AppSettings settings, SettingsNotifier notifier, BuildContext context) {
+    return <Widget>[
+      const _SectionLabel('Reading'),
+      ListTile(
+        key: const Key('reading_appearance_tile'),
+        leading: const Icon(Icons.text_fields_rounded),
+        title: const Text('Reading appearance'),
+        subtitle: Text('${settings.readerFont.label} · ${settings.fontSize.round()} pt · ${settings.readerPalette.label}'),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () => showReaderSettingsSheet(context),
+      ),
+      _FlowPicker(flow: settings.ebookFlow, onChanged: notifier.setEbookFlow),
+      _ComicModePicker(mode: settings.comicReadingMode, onChanged: notifier.setComicReadingMode),
+      _PreferredFormatPicker(
+        format: settings.preferredFormat,
+        onChanged: notifier.setPreferredFormat,
+      ),
+      SwitchListTile(
+        key: const Key('page_counter_switch'),
+        secondary: const Icon(Icons.pin_rounded),
+        title: const Text('Show page counter'),
+        subtitle: const Text('Faded page number at the bottom while the reader menu is hidden.'),
+        value: settings.showPageCounter,
+        onChanged: notifier.setShowPageCounter,
+      ),
+    ];
   }
 }
 
@@ -189,6 +198,39 @@ class _OnlineSectionState extends ConsumerState<_OnlineSection> {
           ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
           : const Icon(Icons.chevron_right_rounded),
       onTap: _busy ? null : () => _syncNow(settings),
+    );
+  }
+}
+
+class _PreferredFormatPicker extends StatelessWidget {
+  const _PreferredFormatPicker({required this.format, required this.onChanged});
+
+  final BookFormat? format;
+  final ValueChanged<BookFormat?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Preferred format for grouped books', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 4),
+          const Text('Used when a book has more than one file format. Other formats stay available.'),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              ChoiceChip(label: const Text('Auto'), selected: format == null, onSelected: (_) => onChanged(null)),
+              for (final BookFormat value in BookFormat.values)
+                if (value != BookFormat.unknown)
+                  ChoiceChip(label: Text(value.label), selected: format == value, onSelected: (_) => onChanged(value)),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -362,7 +404,7 @@ class _AboutTile extends StatelessWidget {
       ),
       title: const Text('MyReader'),
       subtitle: const Text(
-        'Version 1.3.0 · A local-first reader for ebooks, manga and comics.\n'
+        'Version 1.4.0 · A local-first reader for ebooks, manga and comics.\n'
         'Supported formats: EPUB, TXT, FB2, MOBI, AZW3, PDF (experimental), CBZ, CBR, ZIP and 7Z. '
         'DJVU files can be organized on the shelf but cannot be read yet.',
       ),

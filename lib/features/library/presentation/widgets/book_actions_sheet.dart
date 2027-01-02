@@ -5,10 +5,14 @@ import 'package:go_router/go_router.dart';
 import 'package:myreader/features/library/domain/book_category.dart';
 import 'package:myreader/features/library/domain/book_item.dart';
 import 'package:myreader/features/library/domain/reading_mode.dart';
+import 'package:myreader/features/library/presentation/library_filter_providers.dart';
 import 'package:myreader/features/library/presentation/library_providers.dart';
 import 'package:myreader/features/library/presentation/widgets/book_cover.dart';
 import 'package:myreader/features/library/presentation/widgets/category_icons.dart';
 import 'package:myreader/features/library/presentation/widgets/edit_book_sheet.dart';
+import 'package:myreader/features/library/presentation/widgets/merge_books_dialog.dart';
+import 'package:myreader/features/metadata/presentation/metadata_suggestions_sheet.dart';
+import 'package:myreader/features/sharing/presentation/book_share_sheet.dart';
 
 /// Opens quick actions for a book: category, reading direction and more.
 Future<void> showBookActionsSheet(BuildContext context, BookItem item) {
@@ -173,6 +177,7 @@ class _SheetActions extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final bool grouped = ref.watch(formatGroupByBookProvider(item.id)).isGrouped;
     return Column(
       children: [
         _action(
@@ -185,6 +190,11 @@ class _SheetActions extends ConsumerWidget {
         ),
         _action(icon: Icons.info_outline_rounded, label: 'Details', onTap: () => _openDetails(context)),
         _action(icon: Icons.edit_outlined, label: 'Edit details', onTap: () => _edit(context)),
+        _action(icon: Icons.share_rounded, label: 'Share details', onTap: () => _share(context)),
+        _action(icon: Icons.auto_fix_high_rounded, label: 'Suggest metadata', onTap: () => _suggest(context)),
+        _action(icon: Icons.merge_rounded, label: 'Merge with another book', onTap: () => _merge(context)),
+        if (grouped)
+          _action(icon: Icons.call_split_rounded, label: 'Separate this format', onTap: () => _separate(context, ref)),
         _action(icon: Icons.delete_outline_rounded, label: 'Remove from shelf', onTap: () => _remove(context, ref)),
       ],
     );
@@ -207,6 +217,27 @@ class _SheetActions extends ConsumerWidget {
   void _edit(BuildContext context) {
     Navigator.of(context).pop();
     showEditBookSheet(context, item.id);
+  }
+
+  void _share(BuildContext context) {
+    Navigator.of(context).pop();
+    showBookShareSheet(context, item);
+  }
+
+  void _suggest(BuildContext context) {
+    Navigator.of(context).pop();
+    showMetadataSuggestionsSheet(context, item.id);
+  }
+
+  void _merge(BuildContext context) {
+    Navigator.of(context).pop();
+    showMergeBooksDialog(context, item);
+  }
+
+  void _separate(BuildContext context, WidgetRef ref) {
+    Navigator.of(context).pop();
+    ref.read(libraryControllerProvider.notifier).separateBook(item.id);
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Separated ${item.format.label}.')));
   }
 
   Future<void> _remove(BuildContext context, WidgetRef ref) async {

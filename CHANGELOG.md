@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.4.0+6
+
+- **Login:** removed email login codes. Profiles now live in a simple local
+  registry on the device. Each profile can have an optional password. "Remember
+  this device" skips the password on the next launch.
+- Added **Community chat** with a self-hosted server: 1:1 chats, public
+  channels, private groups, book cards, blocking and reporting. The app shows
+  loading, offline and error states. The server is in `server/chat/`; see
+  [docs/COMMUNITY.md](docs/COMMUNITY.md).
+- Added **Browse** for OPDS catalogs. Built-in public-domain sources are Project
+  Gutenberg and Standard Ebooks. You can add your own OPDS source. Downloads
+  start only when you tap the download button, and the book keeps its source
+  name and link.
+- Added **metadata suggestions**. Suggestions come from the file name, related
+  books in your library and other local signals. You review and choose each
+  suggestion before it changes a field. Edited fields are never overwritten
+  silently.
+- Added **alternate-format grouping**. Books with the same title, author,
+  category and compatible years group under one shelf entry. The details screen
+  shows available formats, lets you pick a preferred format with fallback, and
+  lets you merge or separate entries by hand. Progress and notes stay per file.
+- Added **sharing** through Android apps. The share sheet includes title,
+  author, cover and source link. The ebook file is not attached unless you
+  choose it.
+- Settings now include a preferred-format option.
+- Documentation: added community server setup, catalog notes and updated
+  profile/login notes. Secrets and server settings use placeholders in
+  `server/chat/.env.example`.
+- Existing `library.json` and preferences stay compatible. New files and
+  settings are additive.
+
 ## 1.3.0+5
 
 - Added **TXT** reading with automatic chapter splitting.

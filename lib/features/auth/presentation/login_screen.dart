@@ -13,41 +13,47 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final TextEditingController _identifier = TextEditingController();
+  final TextEditingController _username = TextEditingController();
+  final TextEditingController _password = TextEditingController();
   bool _remember = true;
   bool _busy = false;
   String? _error;
 
   @override
   void dispose() {
-    _identifier.dispose();
+    _username.dispose();
+    _password.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (_busy) return;
-    final String value = _identifier.text.trim();
+    final String value = _username.text.trim();
     if (value.isEmpty) {
-      setState(() => _error = 'Enter your email or username.');
+      setState(() => _error = 'Enter your username.');
       return;
     }
     setState(() {
       _busy = true;
       _error = null;
     });
-    final String? error = await ref.read(authProvider.notifier).startSignIn(identifier: value, remember: _remember);
+    final String? error = await ref.read(authProvider.notifier).signIn(
+      identifier: value,
+      password: _password.text,
+      remember: _remember,
+    );
     if (!mounted) return;
     setState(() => _busy = false);
     if (error != null) {
       setState(() => _error = error);
       return;
     }
-    context.go('/login/otp');
   }
 
   @override
   Widget build(BuildContext context) {
-    final bool hasProfile = ref.watch(authProvider).profile != null;
+    final bool hasProfile = ref.watch(authProvider).profile != null ||
+        ref.watch(authProvider).profiles.isNotEmpty;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -56,7 +62,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: _LoginForm(
-                controller: _identifier,
+                username: _username,
+                password: _password,
                 remember: _remember,
                 busy: _busy,
                 error: _error,
@@ -73,40 +80,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-class _LoginHeader extends StatelessWidget {
-  const _LoginHeader();
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Column(
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: Image.asset(
-            'assets/icon/app_icon.png',
-            width: 88,
-            height: 88,
-            fit: BoxFit.cover,
-            errorBuilder: (BuildContext context, Object error, StackTrace? stack) => const Icon(Icons.auto_stories_rounded, size: 80),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text('MyReader', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
-        Text(
-          'Sign in with your email or username. We email you a 6-digit code.',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-        ),
-      ],
-    );
-  }
-}
-
 class _LoginForm extends StatelessWidget {
   const _LoginForm({
-    required this.controller,
+    required this.username,
+    required this.password,
     required this.remember,
     required this.busy,
     required this.error,
@@ -116,7 +93,8 @@ class _LoginForm extends StatelessWidget {
     required this.onCreateProfile,
   });
 
-  final TextEditingController controller;
+  final TextEditingController username;
+  final TextEditingController password;
   final bool remember;
   final bool busy;
   final String? error;
@@ -132,7 +110,9 @@ class _LoginForm extends StatelessWidget {
       children: [
         const _LoginHeader(),
         const SizedBox(height: 28),
-        _IdentifierField(controller: controller, error: error, onSubmit: onSubmit),
+        _UsernameField(controller: username, error: error, onSubmit: onSubmit),
+        const SizedBox(height: 12),
+        _PasswordField(controller: password, onSubmit: onSubmit),
         const SizedBox(height: 8),
         _RememberTile(remember: remember, onChanged: onRemember),
         const SizedBox(height: 12),
@@ -152,17 +132,40 @@ class _LoginForm extends StatelessWidget {
   }
 }
 
-class _ButtonSpinner extends StatelessWidget {
-  const _ButtonSpinner();
+class _LoginHeader extends StatelessWidget {
+  const _LoginHeader();
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2));
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Image.asset(
+            'assets/icon/app_icon.png',
+            width: 88,
+            height: 88,
+            fit: BoxFit.cover,
+            errorBuilder: (BuildContext context, Object error, StackTrace? stack) =>
+                const Icon(Icons.auto_stories_rounded, size: 80),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('MyReader', style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        Text(
+          'Sign in with a local profile. Passwords are optional.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+      ],
+    );
   }
 }
 
-class _IdentifierField extends StatelessWidget {
-  const _IdentifierField({required this.controller, required this.error, required this.onSubmit});
+class _UsernameField extends StatelessWidget {
+  const _UsernameField({required this.controller, required this.error, required this.onSubmit});
 
   final TextEditingController controller;
   final String? error;
@@ -173,12 +176,34 @@ class _IdentifierField extends StatelessWidget {
     return TextField(
       key: const Key('login_identifier'),
       controller: controller,
-      textInputAction: TextInputAction.done,
+      textInputAction: TextInputAction.next,
       onSubmitted: (_) => onSubmit(),
       decoration: InputDecoration(
-        labelText: 'Email or username',
-        prefixIcon: const Icon(Icons.alternate_email_rounded),
+        labelText: 'Username',
+        prefixIcon: const Icon(Icons.person_outline_rounded),
         errorText: error,
+      ),
+    );
+  }
+}
+
+class _PasswordField extends StatelessWidget {
+  const _PasswordField({required this.controller, required this.onSubmit});
+
+  final TextEditingController controller;
+  final VoidCallback onSubmit;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      key: const Key('login_password'),
+      controller: controller,
+      obscureText: true,
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => onSubmit(),
+      decoration: const InputDecoration(
+        labelText: 'Password (optional)',
+        prefixIcon: Icon(Icons.lock_outline_rounded),
       ),
     );
   }
@@ -199,7 +224,16 @@ class _RememberTile extends StatelessWidget {
       value: remember,
       onChanged: (bool? value) => onChanged(value ?? false),
       title: const Text('Remember this device'),
-      subtitle: const Text('Skip the code the next time you open MyReader.'),
+      subtitle: const Text('Skip the password the next time you open MyReader.'),
     );
+  }
+}
+
+class _ButtonSpinner extends StatelessWidget {
+  const _ButtonSpinner();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2));
   }
 }
