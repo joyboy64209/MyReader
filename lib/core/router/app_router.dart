@@ -6,7 +6,6 @@ import 'package:myreader/core/widgets/app_shell.dart';
 import 'package:myreader/features/auth/presentation/auth_controller.dart';
 import 'package:myreader/features/catalog/presentation/browse_screen.dart';
 import 'package:myreader/features/auth/presentation/login_screen.dart';
-import 'package:myreader/features/auth/presentation/otp_screen.dart';
 import 'package:myreader/features/auth/presentation/profile_form_screen.dart';
 import 'package:myreader/features/auth/presentation/profile_screen.dart';
 import 'package:myreader/features/library/presentation/book_details_screen.dart';
@@ -17,7 +16,7 @@ import 'package:myreader/features/reader/presentation/parallel_reading_screen.da
 import 'package:myreader/features/reader/presentation/reader_screen.dart';
 import 'package:myreader/features/settings/presentation/settings_screen.dart';
 
-const Set<String> _publicRoutes = <String>{'/login', '/login/otp', '/login/profile'};
+const Set<String> _publicRoutes = <String>{'/login', '/login/profile'};
 
 /// Navigator key so app-level dialogs, like the update prompt, can open over any screen.
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
@@ -40,7 +39,6 @@ String? _redirect(AuthState auth, GoRouterState state) {
   final bool isPublic = _publicRoutes.contains(location);
   if (auth.status == AuthStatus.signedIn) return isPublic ? '/' : null;
   if (!isPublic) return '/login';
-  if (location == '/login/otp') return '/login';
   return null;
 }
 
@@ -102,7 +100,6 @@ List<RouteBase> _detailRoutes() {
 List<RouteBase> _authRoutes() {
   return <RouteBase>[
     GoRoute(path: '/login', builder: (BuildContext context, GoRouterState state) => const LoginScreen()),
-    GoRoute(path: '/login/otp', builder: (BuildContext context, GoRouterState state) => const OtpScreen()),
     GoRoute(
       path: '/login/profile',
       builder: (BuildContext context, GoRouterState state) => const ProfileFormScreen(editing: false),
