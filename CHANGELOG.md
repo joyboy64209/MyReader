@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.1+7
+
+- Removed leftover email login-code screens, routes, services and tests after the
+  move to local profiles.
+- Added focused tests for catalog browse, community chat, metadata suggestions,
+  alternate-format grouping and sharing.
+
 ## 1.4.0+6
 
 - **Login:** removed email login codes. Profiles now live in a simple local
